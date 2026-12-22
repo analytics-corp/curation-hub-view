@@ -1,0 +1,24 @@
+slot,name,tab,screen,seq,kind,repurchase_rate
+I_tab,별도탭,별도탭,tab,-,편성,0.31
+home_mditem_not_auto,믿고 보는 혜택 상품,홈,home,9,편성,0.2
+home_banner,탑배너,홈,home,2,편성,0.4
+ad_mbl_main_pop,팝업,팝업,popup,46,편성,0.21
+30_현대아울렛,아울렛탭,아울렛탭,outlet,-,편성,0.3
+today_benefit,오늘 혜택,오늘특가,today,-,편성,0.38
+home_eventicon_2,이벤트아이콘 (2번줄),홈,home,6,편성,0.28
+home_eventicon,이벤트아이콘 (1번줄),홈,home,5,편성,0.19
+home_banner_2,띠배너,홈,home,1,편성,0.24
+home_shorts,"30초 쇼핑, 숏폼",홈,home,15,편성,0.05
+home_themeSpex,단독 브랜드,홈,home,21,편성,0.19
+home_spex_2,MD 제안,홈,home,22,편성,0.35
+home_spex_3,지금 주목할 기획전,홈,home,18,편성,0.26
+home_spex,오늘의 메인 행사,홈,home,14,편성,0.24
+home_timespecial_2,타임딜 (상품 1개),홈,home,10,편성,0.12
+home_ad,오늘의 추천 상품,홈,home,20,편성,0.35
+home_brand,월간 신상,홈,home,19,편성,0.41
+home_onair,지금 방송 중,홈,home,3,자동노출,0.48
+home_tvplus,온에어_TV+,홈,home,4,자동노출,0.19
+home_mditem_auto,인기 급상승 상품,홈,home,23,자동노출,0.15
+home_show,온에어_쇼핑라이브,홈,home,7,자동노출,0.15
+home_cateBest,주문집중 TV상품,홈,home,24,자동노출,0.09
+home_pgm_new,대표 프로그램 커뮤니티,홈,home,16,자동노출,0.08

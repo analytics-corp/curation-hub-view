@@ -1,148 +1,26 @@
-/* 모바일 편성 허브 — 가상 데이터 (시드 고정)
-   기준선 v1.0: 시드 20261024, 2025-11-01 ~ 2026-10-23. 시드·호출 순서를 바꾸면 모든 수치가 달라진다.
-   의도한 변경 외에는 이 파일의 생성부를 수정하지 말 것. 구좌명·팀명·브랜드명·코드는 실제 명칭, 수치는 전부 가상. */
+/* 모바일 편성 허브 — 데이터 읽기 + 구좌 위치 메타 (v3.6).
+   화면은 옆 폴더 data/ 의 meta.json 을 먼저 읽고, 그 안의 files 가 가리키는 CSV를 읽는다. 매일 갱신은 데이터 파일만 바꾸며 코드는 고치지 않는다.
+   파일 형식과 갱신 순서는 README.md "데이터 파일". 지금 들어 있는 파일은 가상 데이터(tests/make_mock_data.js 가 만듦) */
 'use strict';
-const APP={name:'모바일 편성 허브',tag:'편성 자원·실적·트래픽 일 단위 조회',version:'v3.5',build:'2026-10-30'};
-const META={baseDate:'2026-10-23',dataMin:'2025-11-01',dataMax:'2026-10-23',seed:20261024,dataKind:'가상 데이터',
-  pipeline:'파이프라인 F44',redefine:'구좌명 재정의 260730',report:'25.09 리포트(8월 마감) 1~4번 시트 구성'};
+const APP={name:'모바일 편성 허브',tag:'편성 자원·실적·트래픽 일 단위 조회',version:'v3.6',build:'2026-12-22'};
+const DATA_BASE='data/',CONTRACT='0.1';
+const COLS={slots:['slot','name','tab','screen','seq','kind','repurchase_rate'],teams:['team','bu','cat'],mds:['md','team','cat'],
+ daily_slot:['date','slot','sales','clicks','banners','total'],daily_team:['date','team','sales','profit'],daily_team_slot:['date','team','slot','banners'],
+ traffic:['date','DAU','현대홈쇼핑','별도탭'],events:['event_id','slot','team','md','brand','title','start','end','sales','total','note']};
 
-function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
-const R=rng(META.seed);
-const between=(a,b)=>a+R()*(b-a);
-const pick=a=>a[Math.floor(R()*a.length)];
-
-/* 모바일전략 편성 구좌 17개 (리포트 1번 시트 '편성 구좌별 효율' 행 구성, 명칭은 구좌명 재정의_260730 기준)
-   sales 일 구좌 발생 매출(원), clk 일 클릭수, bn 일 운영 배너수, rb 재구매율, tot 전체 실적 배수, dur 배너 노출일수 범위 */
-const SLOTS=[
- {code:'I_tab',name:'별도탭',tab:'별도탭',seq:'-',sales:22e6,clk:15000,bn:2.5,rb:.31,tot:9,dur:[1,2]},
- {code:'home_mditem_not_auto',name:'믿고 보는 혜택 상품',tab:'홈',seq:9,sales:6.5e6,clk:10500,bn:11,rb:.20,tot:3.2,dur:[2,5]},
- {code:'home_banner',name:'탑배너',tab:'홈',seq:2,sales:4.8e6,clk:9800,bn:18,rb:.40,tot:8.5,dur:[2,4]},
- {code:'ad_mbl_main_pop',name:'팝업',tab:'팝업',seq:46,sales:26e4,clk:11200,bn:3,rb:.21,tot:35,dur:[1,1]},
- {code:'30_현대아울렛',name:'아울렛탭',tab:'아울렛탭',seq:'-',sales:62e4,clk:4200,bn:1,rb:.30,tot:2.4,dur:[3,7]},
- {code:'today_benefit',name:'오늘 혜택',tab:'오늘특가',seq:'-',sales:48e4,clk:4300,bn:1,rb:.38,tot:5,dur:[1,1]},
- {code:'home_eventicon_2',name:'이벤트아이콘 (2번줄)',tab:'홈',seq:6,sales:1.4e6,clk:2100,bn:5,rb:.28,tot:120,dur:[3,7]},
- {code:'home_eventicon',name:'이벤트아이콘 (1번줄)',tab:'홈',seq:5,sales:1.1e6,clk:2100,bn:5,rb:.19,tot:38,dur:[3,7]},
- {code:'home_banner_2',name:'띠배너',tab:'홈',seq:1,sales:5e5,clk:2700,bn:1,rb:.24,tot:36,dur:[1,3]},
- {code:'home_shorts',name:'30초 쇼핑, 숏폼',tab:'홈',seq:15,sales:42e4,clk:2600,bn:20,rb:.05,tot:7.5,dur:[5,7]},
- {code:'home_themeSpex',name:'단독 브랜드',tab:'홈',seq:21,sales:65e4,clk:1750,bn:10,rb:.19,tot:14,dur:[3,7]},
- {code:'home_spex_2',name:'MD 제안',tab:'홈',seq:22,sales:7e5,clk:1400,bn:5.5,rb:.35,tot:1.4,dur:[3,7]},
- {code:'home_spex_3',name:'지금 주목할 기획전',tab:'홈',seq:18,sales:56e4,clk:1200,bn:8,rb:.26,tot:3.2,dur:[2,5]},
- {code:'home_spex',name:'오늘의 메인 행사',tab:'홈',seq:14,sales:49e4,clk:1100,bn:1.1,rb:.24,tot:6.5,dur:[1,3]},
- {code:'home_timespecial_2',name:'타임딜 (상품 1개)',tab:'홈',seq:10,sales:34e4,clk:450,bn:1,rb:.12,tot:1.9,dur:[1,1]},
- {code:'home_ad',name:'오늘의 추천 상품',tab:'홈',seq:20,sales:38e4,clk:480,bn:1,rb:.35,tot:1.5,dur:[2,5]},
- {code:'home_brand',name:'월간 신상',tab:'홈',seq:19,sales:13e4,clk:470,bn:3.2,rb:.41,tot:6,dur:[5,7]}
-];
-/* 자동노출 영역 6개 (가중치 산정 제외, 참고 표시) */
-const AUTO_SLOTS=[
- {code:'home_onair',name:'지금 방송 중',tab:'홈',seq:3,sales:9.5e8,clk:88000,bn:1,rb:.48,tot:1.55},
- {code:'home_tvplus',name:'온에어_TV+',tab:'홈',seq:4,sales:1.7e8,clk:16500,bn:1,rb:.19,tot:1.65},
- {code:'home_mditem_auto',name:'인기 급상승 상품',tab:'홈',seq:23,sales:3.6e6,clk:5400,bn:30,rb:.15,tot:28},
- {code:'home_show',name:'온에어_쇼핑라이브',tab:'홈',seq:7,sales:82e4,clk:6400,bn:1,rb:.15,tot:12},
- {code:'home_cateBest',name:'주문집중 TV상품',tab:'홈',seq:24,sales:1.25e6,clk:4450,bn:150,rb:.09,tot:11},
- {code:'home_pgm_new',name:'대표 프로그램 커뮤니티',tab:'홈',seq:16,sales:1.7e6,clk:2500,bn:7,rb:.08,tot:230}
-];
-
-/* 조직 (리포트 2번 시트 구성): u 일 편성 운영 건수, s 매출 배수, m 공헌이익률, cat 상품 대분류, brands 브랜드 풀 */
-const ORG=[
- ['식품담당',[['일반식품1팀',2.2,1.3,.19,'가공식품'],['일반식품2팀',1.1,1.5,.09,'축산/수산/양곡'],['건강식품1팀',6,1.2,.06,'건강기능식품'],['건강식품2팀',.15,.1,.22,'건강기능식품']]],
- ['뷰티담당',[['뷰티1팀',1.7,.9,.09,'스킨케어'],['뷰티2팀',6.5,1.4,.06,'메이크업/바디'],['뷰티브랜드팀',.9,.4,.16,'뷰티 브랜드']]],
- ['패션담당',[['패션1Lab',1.3,.8,.35,'패션의류'],['패션2Lab',.05,.15,.33,'패션의류'],['패션3Lab',.4,.2,.3,'패션의류'],['패션4Lab',1.3,.15,.07,'이너웨어'],['패션5Lab',14.5,1.6,.03,'패션의류/잡화']]],
- ['트렌드사업부',[['노블레스팀',.9,.8,.12,'명품'],['패션잡화팀',4.2,3.2,.04,'패션제화/잡화']]],
- ['리빙사업부',[['가전팀',1.5,.25,.07,'생활가전'],['리빙팀',6.3,1.5,.04,'생활용품/침구'],['주방팀',1.5,.7,.15,'주방용품']]],
- ['라이프사업부',[['액티브라이프팀',2.2,.6,.02,'스포츠/레저'],['여행팀',.8,.15,.24,'여행'],['렌탈팀',1.9,.5,.01,'렌탈']]],
- ['기타',[['E.MLab',0,0,0,'-'],['P.DLab',.05,.02,.1,'기획상품'],['O2O팀',1.1,.5,.33,'O2O'],['쇼핑라이브팀',.1,.05,.19,'라이브']]]
-];
-const BRANDS={
- '식품담당':['풀무원','오뚜기','비비고','하림','우아한소','완도활전복','산과들에','던킨','동원','농심','정관장','종근당건강','뉴트리원','에버콜라겐','고려은단'],
- '뷰티담당':['설화수','라네즈','헤라','AHC','메디힐','닥터지','바닐라코','에스티로더','랑콤','키엘'],
- '패션담당':['TOMMY JEANS','폴로 랄프로렌','라코스테','지오다노','뱅뱅','올리비아로렌','닥스','헤지스','빈폴','캘빈클라인'],
- '트렌드사업부':['마이클코어스','코치','구찌','프라다','버버리','페라가모','롱샴','투미','쌤소나이트'],
- '리빙사업부':['홈앤시스','이브맘하우스','쿠쿠','테팔','휘슬러','락앤락','삼성전자','LG전자','다이슨','필립스','생활공작소'],
- '라이프사업부':['나이키','아디다스','뉴발란스','노스페이스','K2','블랙야크','하나투어','모두투어','코웨이','SK매직','청호나이스'],
- '기타':['현대백화점','현대아울렛','쇼핑라이브','H몰 기획']
-};
-const TITLE_TPL=['{b} 가을 신상 특가','{b} 베스트 모음전','[단독] {b} 시즌오프','{b} 1+1 기획','{b} 주말 특가','{b} 신상품 런칭','{b} 브랜드위크','{b} 베스트셀러 초특가','물가안정 99딜','팍팍다드림','더드림 위크','{b} 단 하루 특가'];
-
-/* 팀 목록 평탄화 + MD코드 (4자리 코드만 사용, 이름은 쓰지 않음) */
-const TEAMS=[];const MDS=[];
-(function(){const used=new Set();ORG.forEach(([bu,list],bi)=>list.forEach(([name,u,s,m,cat],ti)=>{
-  const t={id:TEAMS.length,name,bu,u,s,m,cat,mds:[]};TEAMS.push(t);
-  const n=u>0?2+Math.floor(R()*4):1;
-  for(let k=0;k<n;k++){let c;do{c=String(7000+Math.floor(R()*2000));}while(used.has(c));used.add(c);const md={code:c,team:name,bu,cat};MDS.push(md);t.mds.push(md);}
-}));})();
+/* 데이터에서 만들어지는 값 (loadData 가 채운다)
+   SLOTS 편성 구좌, AUTO_SLOTS 자동노출 영역, ORG [사업부, 팀 목록], DAILY 날짜마다 {slots, auto, team, pv}, BANNERS 전시 행사 */
+let META={},SLOTS=[],AUTO_SLOTS=[],ORG=[],TEAMS=[],MDS=[],PV_TABS=[],DATES=[],NDAYS=0,LAST=0,DAILY=[],BANNERS=[],BRAND_LIST=[];
 
 /* 날짜 유틸 */
-const DAY=86400000;
+const DAY=86400000,DOW=['일','월','화','수','목','금','토'];
 const toISO=d=>d.toISOString().slice(0,10);
 const fromISO=s=>new Date(s+'T00:00:00Z');
-const NDAYS=Math.round((fromISO(META.dataMax)-fromISO(META.dataMin))/DAY)+1;
-const DATES=Array.from({length:NDAYS},(_,i)=>toISO(new Date(fromISO(META.dataMin).getTime()+i*DAY)));
 const dayIdx=iso=>Math.round((fromISO(iso)-fromISO(META.dataMin))/DAY);
-const LAST=NDAYS-1;
+const dowOf=i=>fromISO(DATES[i]).getUTCDay();
 
-/* 팀×구좌 친화도 (어떤 팀이 어떤 구좌를 자주 쓰는지) */
-const AFF=TEAMS.map(()=>SLOTS.map(()=>Math.pow(R(),2)+0.02));
-
-/* 일별 데이터 생성: 구좌별(매출·클릭·배너수·전체실적), 팀별(편성 건수·매출), 주요탭 PV */
-const DOW=[0.95,0.92,1.04,1.06,1.03,1.0,0.98]; /* 일,월,화,수,목,금,토 */
-const PV_TABS=['DAU','편성표','모바일라이브','현대홈쇼핑','별도탭','현대백화점','현대아울렛','VIP','지금특가','혜택'];
-const PV_BASE=[640000,41000,33500,585000,17800,5100,5200,4100,7400,34800];
-const DAILY=[];
-(function(){
-  const phase=SLOTS.map(()=>R()*6.28),aphase=AUTO_SLOTS.map(()=>R()*6.28);
-  for(let d=0;d<NDAYS;d++){
-    const dt=fromISO(DATES[d]);const dow=DOW[dt.getUTCDay()];
-    const row={date:DATES[d],slots:[],auto:[],team:TEAMS.map(()=>({cnt:SLOTS.map(()=>0),sales:0}))};
-    SLOTS.forEach((s,i)=>{
-      const tr=1+0.12*Math.sin(6.283*d/365+phase[i])+0.0003*d;
-      const noise=()=>1+(R()-0.5)*0.5;
-      let sales=s.sales*dow*tr*noise(),clk=s.clk*dow*tr*noise();
-      let bn=Math.max(1,Math.round(s.bn*(0.8+0.4*R())));
-      const tot=sales*s.tot*(0.9+0.2*R());
-      /* 데일리 리포트 시연용 이상치 (기준일): MD 제안 매출 급감, 월간 신상 클릭 결측 */
-      if(d===LAST&&s.code==='home_spex_2')sales*=0.45;
-      if(d===LAST&&s.code==='home_brand')clk=null;
-      row.slots.push({sales,clk,bn,tot});
-      /* 배너를 팀에 배분 (팀 활동량 × 친화도) */
-      const w=TEAMS.map((t,ti)=>t.u*AFF[ti][i]);const W=w.reduce((a,b)=>a+b,0);
-      for(let k=0;k<bn;k++){let r=R()*W,ti=0;while(ti<w.length-1&&(r-=w[ti])>0)ti++;row.team[ti].cnt[i]++;}
-      const sh=TEAMS.map((t,ti)=>row.team[ti].cnt[i]*t.s+0.001*w[ti]);const SH=sh.reduce((a,b)=>a+b,0);
-      TEAMS.forEach((t,ti)=>{row.team[ti].sales+=sales*sh[ti]/SH;});
-    });
-    AUTO_SLOTS.forEach((s,i)=>{const tr=1+0.08*Math.sin(6.283*d/365+aphase[i]);const n=()=>1+(R()-0.5)*0.3;
-      const sales=s.sales*dow*tr*n();row.auto.push({sales,clk:s.clk*dow*tr*n(),bn:s.bn,tot:sales*s.tot*(0.95+0.1*R())});});
-    row.pv=PV_BASE.map((b,i)=>b*(i===0||i===3?dow:1)*(1+0.06*Math.sin(6.283*d/365+i))*(1+(R()-0.5)*0.12));
-    DAILY.push(row);
-  }
-})();
-
-/* 전시 행사(배너) 목록: 구좌·팀·MD코드·전시명·기간·구좌 유입 실적·전체 실적 */
-const BANNERS=[];
-(function(){
-  let id=1;
-  SLOTS.forEach((s,i)=>{
-    const avgDur=(s.dur[0]+s.dur[1])/2;const n=Math.min(170,Math.round(s.bn*NDAYS/avgDur));
-    const w=TEAMS.map((t,ti)=>t.u*AFF[ti][i]+0.001);const W=w.reduce((a,b)=>a+b,0);
-    for(let k=0;k<n;k++){
-      const dur=s.dur[0]+Math.floor(R()*(s.dur[1]-s.dur[0]+1));const st=Math.floor(R()*(NDAYS-dur+1));
-      let r=R()*W,ti=0;while(ti<w.length-1&&(r-=w[ti])>0)ti++;const t=TEAMS[ti];const md=pick(t.mds);
-      const b=pick(BRANDS[t.bu]);const title=pick(TITLE_TPL).replace('{b}',b);
-      let sum=0;for(let d=st;d<st+dur;d++)sum+=DAILY[d].slots[i].sales/Math.max(1,DAILY[d].slots[i].bn);
-      const sales=Math.round(sum*between(0.55,1.6));const tot=Math.round(sales*s.tot*between(0.7,1.3));
-      BANNERS.push({id:id++,slot:s,team:t.name,bu:t.bu,md:md.code,brand:b,title,start:st,end:st+dur-1,sales,tot});
-    }
-  });
-  /* 데일리 리포트 시연용: 기준일에 취소 소급으로 전체 실적이 음수가 된 배너 1건 */
-  const x=BANNERS.filter(b=>b.end===LAST&&b.slot.code==='home_banner')[0]||BANNERS.filter(b=>b.end===LAST)[0];
-  if(x){x.tot=-Math.round(Math.abs(x.tot)*0.12);x.note='취소 소급(접수일자 기준) 반영';}
-  BANNERS.sort((a,b)=>b.start-a.start||b.sales-a.sales);
-})();
-
-/* 기준일 검증 플래그 (v3.1 §11 규칙 후보 중 5종) + 원인 분류 샘플 */
-const NEW_CODE={code:'home_newzone_x',name:'(raw 전시영역명) 홈_신규영역_테스트',rows:184,first:META.baseDate};
-
-/* ---------- 구좌 지도 메타 (v2) ----------
-   scr: 화면(home 홈 / tab 별도탭 / outlet 아울렛탭 / today 오늘혜택 / popup 팝업), h: 화면 안 세로 비중, img: img/ 폴더의 구좌 캡처(리포트 1번 시트 셀 메모 이미지, 2026-10-26 Master 재업로드 고화질 PNG).
+/* ---------- 구좌 위치 메타 ----------
+   scr: 화면(home 홈 / tab 별도탭 / outlet 아울렛탭 / today 오늘혜택 / popup 팝업). 데이터(slots.csv)의 screen 이 있으면 그 값을 쓴다. h: 화면 안 세로 비중, img: img/ 폴더의 구좌 캡처(리포트 1번 시트 셀 메모 이미지, 2026-10-26 Master 재업로드 고화질 PNG).
    box: 캡처 안 구좌 영역 [왼쪽, 위, 너비, 높이] (%). 캡처에 그려진 빨간 점선을 픽셀 분석으로 측정한 값. desc: 구좌 설명. 순서는 SLOTS/AUTO_SLOTS의 seq(전시 순번)를 따른다. */
 const SCREENS=[['home','홈'],['tab','별도탭'],['outlet','아울렛탭'],['today','오늘혜택'],['popup','팝업']];
 const LAYOUT={
@@ -170,4 +48,67 @@ const LAYOUT={
  '30_현대아울렛':{scr:'outlet',h:9,img:'outlet_tab.png',box:[37.1,11.4,27.8,6.4],desc:'현대아울렛 탭. 탭 전체가 아울렛 행사'},
  today_benefit:{scr:'today',h:9,img:'today_benefit.png',box:[36.6,84.6,26.4,9.0],desc:'하단 메뉴 오늘혜택. 하루 1건 혜택 행사'}
 };
-const BRAND_LIST=[...new Set(BANNERS.map(b=>b.brand))].sort((a,b)=>a.localeCompare(b,'ko'));
+
+/* ---------- CSV 읽기와 검사 ---------- */
+function parseCSV(text,name){
+  const rows=[];let row=[],cell='',q=false;const s=text.replace(/^\ufeff/,'');
+  for(let i=0;i<s.length;i++){const ch=s[i];
+    if(q){if(ch==='"'){if(s[i+1]==='"'){cell+='"';i++;}else q=false;}else cell+=ch;}
+    else if(ch==='"')q=true;
+    else if(ch===','){row.push(cell);cell='';}
+    else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&s[i+1]==='\n')i++;row.push(cell);cell='';if(row.length>1||row[0]!=='')rows.push(row);row=[];}
+    else cell+=ch;}
+  if(q)throw new Error(name+': 파일이 중간에 끊겼습니다');
+  if(cell!==''||row.length){row.push(cell);rows.push(row);}
+  const head=rows.shift()||[];const miss=COLS[name].filter(c=>!head.includes(c));
+  if(miss.length)throw new Error(name+': 필요한 열이 없습니다('+miss.join(', ')+')');
+  rows.forEach((r,i)=>{if(r.length!==head.length)throw new Error(`${name}: ${i+2}행의 열 수가 다릅니다`);});
+  return {head,rows:rows.map(r=>{const o={};head.forEach((h,k)=>{o[h]=r[k];});return o;})};
+}
+function loadData(meta,files){
+  const isDay=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'')&&!isNaN(Date.parse(s));const die=m=>{throw new Error(m);};
+  if(!meta||meta.contract_version!==CONTRACT)die(`데이터 형식 버전이 다릅니다(화면 ${CONTRACT}, 데이터 ${meta&&meta.contract_version})`);
+  if(typeof meta.mock!=='boolean')die('meta.json: mock 값(true/false)이 없습니다');
+  if(!isDay(meta.data_min)||!isDay(meta.data_max)||meta.data_min>meta.data_max||meta.base_date!==meta.data_max)die('meta.json: 데이터 범위 또는 기준일이 올바르지 않습니다');
+  const T={},H={};Object.keys(COLS).forEach(k=>{const p=parseCSV(files[k],k);T[k]=p.rows;H[k]=p.head;if(!meta.rows||meta.rows[k]!==p.rows.length)die(`${k}: 건수가 맞지 않습니다(예정 ${meta.rows&&meta.rows[k]}, 실제 ${p.rows.length})`);});
+  const num=(v,w)=>{const x=v===''?0:Number(v);if(!Number.isFinite(x))die(`${w}: 숫자가 아닌 값(${v})`);return x;};const opt=(v,w)=>v===''?null:num(v,w);
+  META={baseDate:meta.data_max,dataMin:meta.data_min,dataMax:meta.data_max,mock:meta.mock,dataKind:meta.mock?'가상 데이터':'실데이터',pipeline:meta.pipeline_version||'-'};
+  NDAYS=Math.round((fromISO(META.dataMax)-fromISO(META.dataMin))/DAY)+1;LAST=NDAYS-1;if(NDAYS<8)die('meta.json: 데이터가 8일보다 짧습니다(전주 같은 요일과 비교할 수 없음)');
+  DATES=Array.from({length:NDAYS},(_,i)=>toISO(new Date(fromISO(META.dataMin).getTime()+i*DAY)));
+  const day=(s,w)=>{if(!isDay(s)||s<META.dataMin||s>META.dataMax)die(`${w}: 기간 밖 날짜 ${s}`);return dayIdx(s);};
+  const uniq=(m,k,w)=>{if(m.has(k))die(`${w}: 중복 ${k}`);};const need=(m,k,w)=>m.has(k)?m.get(k):die(`${w}: 목록에 없는 값 ${k}`);
+  /* 목록 */
+  const slotBy=new Map(),teamBy=new Map(),mdBy=new Map();SLOTS=[];AUTO_SLOTS=[];TEAMS=[];MDS=[];ORG=[];
+  T.slots.forEach(r=>{uniq(slotBy,r.slot,'slots');if(!SCREENS.some(s=>s[0]===r.screen))die(`slots: 모르는 화면 값 ${r.screen}(${r.slot})`);if(r.kind!=='편성'&&r.kind!=='자동노출')die(`slots: 모르는 구분 ${r.kind}(${r.slot})`);
+    const auto=r.kind==='자동노출',list=auto?AUTO_SLOTS:SLOTS,s={code:r.slot,name:r.name,tab:r.tab,seq:/^\d+$/.test(r.seq)?+r.seq:'-',rb:opt(r.repurchase_rate,'slots')};
+    slotBy.set(r.slot,{s,auto,i:list.length});list.push(s);LAYOUT[r.slot]=Object.assign({},LAYOUT[r.slot],{scr:r.screen});});
+  if(!SLOTS.length)die('slots: 편성 구좌가 없습니다');
+  T.teams.forEach(r=>{uniq(teamBy,r.team,'teams');const t={id:TEAMS.length,name:r.team,bu:r.bu,cat:r.cat};teamBy.set(r.team,t);TEAMS.push(t);let g=ORG.find(o=>o[0]===r.bu);if(!g)ORG.push(g=[r.bu,[]]);g[1].push(t);});
+  T.mds.forEach(r=>{uniq(mdBy,r.md,'mds');const m={code:r.md,team:r.team,bu:need(teamBy,r.team,'mds').bu,cat:r.cat};mdBy.set(r.md,m);MDS.push(m);});
+  /* 일별: 행이 없는 구좌·팀은 0, 클릭·트래픽 빈 칸은 결측(null) */
+  PV_TABS=H.traffic.filter(h=>h!=='date');const none=()=>({sales:0,clk:null,bn:0,tot:0});
+  DAILY=DATES.map(date=>({date,slots:SLOTS.map(none),auto:AUTO_SLOTS.map(none),team:TEAMS.map(()=>({cnt:SLOTS.map(()=>0),sales:0,profit:0})),pv:PV_TABS.map(()=>null)}));
+  const seen=new Set(),days=new Set();const once=k=>{if(seen.has(k))die('같은 행이 두 번 있습니다 '+k);seen.add(k);};
+  T.daily_slot.forEach(r=>{const d=day(r.date,'daily_slot'),q=need(slotBy,r.slot,'daily_slot'),w='daily_slot '+r.date+' '+r.slot;once(w);days.add(d);
+    (q.auto?DAILY[d].auto:DAILY[d].slots)[q.i]={sales:num(r.sales,w),clk:opt(r.clicks,w),bn:num(r.banners,w),tot:num(r.total,w)};});
+  const gap=DATES.filter((_,i)=>!days.has(i));if(gap.length)die(`daily_slot: 실적이 없는 날짜 ${gap.length}일(${gap.slice(0,3).join(', ')}${gap.length>3?' 등':''})`);
+  T.daily_team.forEach(r=>{const w='daily_team '+r.date+' '+r.team;once(w);const x=DAILY[day(r.date,'daily_team')].team[need(teamBy,r.team,'daily_team').id];x.sales=num(r.sales,w);x.profit=num(r.profit,w);});
+  T.daily_team_slot.forEach(r=>{const w='daily_team_slot '+r.date+' '+r.team+' '+r.slot;once(w);const q=need(slotBy,r.slot,'daily_team_slot');if(q.auto)return;DAILY[day(r.date,'daily_team_slot')].team[need(teamBy,r.team,'daily_team_slot').id].cnt[q.i]=num(r.banners,w);});
+  T.traffic.forEach(r=>{once('traffic '+r.date);DAILY[day(r.date,'traffic')].pv=PV_TABS.map(t=>opt(r[t],'traffic '+r.date));});
+  /* 전시 행사: 기간이 데이터 범위를 벗어난 부분은 잘라서 표시한다 */
+  const ids=new Set();BANNERS=[];
+  T.events.forEach(r=>{if(ids.has(r.event_id))die('events: 중복 '+r.event_id);ids.add(r.event_id);const end=r.end||META.dataMax;if(!isDay(r.start)||!isDay(end)||r.start>end)die('events: 날짜 오류 '+r.event_id);
+    if(end<META.dataMin||r.start>META.dataMax)return;const q=need(slotBy,r.slot,'events');const t=need(teamBy,r.team,'events');if(!mdBy.has(r.md)){const m={code:r.md,team:r.team,bu:t.bu,cat:'-'};mdBy.set(r.md,m);MDS.push(m);}
+    const b={id:+r.event_id||r.event_id,slot:q.s,team:r.team,bu:t.bu,md:r.md,brand:r.brand||'브랜드 미지정',title:r.title,start:Math.max(0,dayIdx(r.start)),end:Math.min(LAST,dayIdx(end)),sales:num(r.sales,'events'),tot:num(r.total,'events')};if(r.note)b.note=r.note;BANNERS.push(b);});
+  BANNERS.sort((a,b)=>b.start-a.start||b.sales-a.sales);BRAND_LIST=[...new Set(BANNERS.map(b=>b.brand))].sort((a,b)=>a.localeCompare(b,'ko'));
+}
+
+/* ---------- 불러오기: 열 때마다 새 meta.json 을 받고, CSV는 바뀌었는지 서버에 확인한다 ---------- */
+async function getFile(p){
+  if(!/^[\w-]+(\/[\w-]+)*\.(json|csv)$/.test(p||''))throw new Error('meta.json: 파일 경로가 올바르지 않습니다');
+  const r=await fetch(DATA_BASE+p,{cache:p==='meta.json'?'no-store':'no-cache'});if(!r.ok)throw new Error(`${p}: 서버 응답 ${r.status}`);return r.text();}
+async function fetchData(){
+  const emb=document.getElementById('embeddedData');if(emb&&emb.textContent.trim()){const d=JSON.parse(emb.textContent);return loadData(d.meta,d.files);}   /* 단일 파일판 */
+  if(location.protocol==='file:')throw new Error('이 화면은 웹 주소로 열어야 합니다. 파일로 볼 때는 단일 파일판을 사용하세요.');
+  let meta;try{meta=JSON.parse(await getFile('meta.json'));}catch(e){throw e instanceof SyntaxError?new Error('meta.json: 파일이 깨졌습니다'):e;}
+  const ks=Object.keys(COLS),tx=await Promise.all(ks.map(k=>getFile(meta.files&&meta.files[k])));const files={};ks.forEach((k,i)=>{files[k]=tx[i];});loadData(meta,files);}

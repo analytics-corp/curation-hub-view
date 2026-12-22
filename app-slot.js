@@ -2,8 +2,9 @@
 'use strict';
 const SCREEN_SUB={all:'편성 구좌 전체',home:'띠배너 ~ MD 제안',tab:'브랜드 단독 탭',outlet:'현대아울렛 탭',today:'하단 메뉴 오늘혜택',popup:'앱 진입 팝업'};
 /* 구좌 글자표: 화면 순서(홈 → 별도탭 → 아울렛탭 → 오늘혜택 → 팝업) 안에서 전시 순번 순으로 A, B, C … 고정 */
-const SLOT_ORDER=[];SCREENS.forEach(([c])=>slotsOf(c).forEach(x=>{if(!x.auto)SLOT_ORDER.push(x.s.code);}));
-const SLOT_LETTER=new Map(SLOT_ORDER.map((c,i)=>[c,String.fromCharCode(65+i)]));
+let SLOT_ORDER=[],SLOT_LETTER=new Map();
+function buildSlotOrder(){SLOT_ORDER=[];SCREENS.forEach(([c])=>slotsOf(c).forEach(x=>{if(!x.auto)SLOT_ORDER.push(x.s.code);}));
+  SLOT_LETTER=new Map(SLOT_ORDER.map((c,i)=>[c,(i>25?String.fromCharCode(64+Math.floor(i/26)):'')+String.fromCharCode(65+i%26)]));}   /* 26개가 넘으면 AA, AB … */
 const letterOf=code=>SLOT_LETTER.get(code)||'·';
 const RANKED=Object.keys(METRICS);
 function dimOn(){try{return localStorage.getItem('hubDim')!=='0';}catch(e){return true;}}
@@ -49,12 +50,13 @@ V.slot=function(ctx){
   columnChart(document.getElementById('slotTrend'),bs.labels,bs.vals,pb,q=>fmt.money(q),{h:180,label:x.slot.name+' 매출 추이'});
   bestList(document.getElementById('slotEv'),evs.slice(0,5).map(bn=>({name:bn.title,sub:bn.team+' · MD '+bn.md+' · '+fmt.date(DATES[bn.start]),v:bn.sales,sub2:bn.tot>0?'기여도 '+fmt.pct(bn.sales/bn.tot,0):'-',act:'q:'+bn.title})),fmt.money);
   bestList(document.getElementById('slotTeam'),tu.slice(0,5).map(t=>({name:t.name,v:t.c,sub2:fmt.pct(t.c/tc,0),act:'t:'+t.name})),q=>fmt.cnt(q)+'개');
+  renderSlotMap(ctx);
   /* 리포트 1번 시트 표 */
-  const cols=['순위','구좌','전시 순번','전시영역코드','구좌명','화면','편성 구분','가중치','구좌 발생 매출 (일평균)','구좌 매출 비중','클릭수 (일평균)','클릭 비중','운영 배너수 (일평균)','배너 1개 매출','배너 1개 클릭','재구매율','전체 실적 (일평균)'];
+  const cols=['순위','구좌','전시 순번','전시영역코드','구좌명','화면','편성 구분','가중치','구좌 발생 매출 (일평균)','구좌 매출 비중','클릭수 (일평균)','클릭 비중','운영 배너수 (일평균)','배너 1개 매출','배너 1개 클릭','재구매율','전체 실적 (일평균)','매출 추이'];
   const wMax=Math.max(...slots.rows.map(y=>y.w)),sMax=Math.max(...slots.rows.map(y=>y.aSales));
-  const row=(y,i,kind)=>`<tr class="${kind==='auto'?'autorow':'clickable'}${state.pick===y.slot.code&&kind!=='auto'?' hl':''}"${kind==='auto'?'':` data-pick="${esc(y.slot.code)}"`}>${td(kind==='auto'?'#자동':i+1)}${td(kind==='auto'?'-':'<span class="lt">'+letterOf(y.slot.code)+'</span>')}${td(y.slot.seq)}${td('<code>'+esc(y.slot.code)+'</code>')}${td(esc(y.slot.name))}${td(screenName(y.slot.code))}${td(kind==='auto'?'자동노출':'모바일전략')}${kind==='auto'?td('-',1):heatCell(y.w,0,wMax,fmt.pct(y.w))}${kind==='auto'?td(fmt.money(y.aSales),1):heatCell(y.aSales,0,sMax,fmt.money(y.aSales))}${td(fmt.pct(y.ratio),1)}${td(y.aClk==null?'<span class="pill none">결측</span>':fmt.cnt(y.aClk),1)}${td(kind==='auto'?'-':fmt.pct(y.cShare),1)}${td(fmt.n1(y.aBn),1)}${td(fmt.money(y.perBn),1)}${td(fmt.cnt(y.clkPerBn),1)}${td(fmt.pct(y.rb),1)}${td(fmt.money(y.aTot),1)}</tr>`;
+  const row=(y,i,kind)=>`<tr class="${kind==='auto'?'autorow':'clickable'}${state.pick===y.slot.code&&kind!=='auto'?' hl':''}"${kind==='auto'?'':` data-pick="${esc(y.slot.code)}"`}>${td(kind==='auto'?'#자동':i+1)}${td(kind==='auto'?'-':'<span class="lt">'+letterOf(y.slot.code)+'</span>')}${td(y.slot.seq)}${td('<code>'+esc(y.slot.code)+'</code>')}${td(esc(y.slot.name))}${td(screenName(y.slot.code))}${td(kind==='auto'?'자동노출':'모바일전략')}${kind==='auto'?td('-',1):heatCell(y.w,0,wMax,fmt.pct(y.w))}${kind==='auto'?td(fmt.money(y.aSales),1):heatCell(y.aSales,0,sMax,fmt.money(y.aSales))}${td(fmt.pct(y.ratio),1)}${td(y.aClk==null?'<span class="pill none">결측</span>':fmt.cnt(y.aClk),1)}${td(kind==='auto'?'-':fmt.pct(y.cShare),1)}${td(fmt.n1(y.aBn),1)}${td(fmt.money(y.perBn),1)}${td(fmt.cnt(y.clkPerBn),1)}${td(fmt.pct(y.rb),1)}${td(fmt.money(y.aTot),1)}${td(miniCols(bucketSeries(r,d=>(kind==='auto'?d.auto[i]:d.slots[y.i]).sales).vals),1)}</tr>`;
   const tS=slots.rows.reduce((a,y)=>a+y.aSales,0),tC=slots.rows.reduce((a,y)=>a+(y.aClk||0),0),tB=slots.rows.reduce((a,y)=>a+y.aBn,0),tT=slots.rows.reduce((a,y)=>a+y.aTot,0);
-  document.getElementById('slotTable').innerHTML=`<thead><tr>${cols.map((c,i)=>`<th${i>=7?' class="num"':''}>${c}</th>`).join('')}</tr></thead><tbody><tr class="total">${td('')}${td('')}${td('')}${td('total_plan')}${td('합계 (모바일전략 편성)')}${td('')}${td('')}${td('100.0%',1)}${td(fmt.money(tS),1)}${td(fmt.pct(tS/tT),1)}${td(fmt.cnt(tC),1)}${td('100.0%',1)}${td(fmt.n1(tB),1)}${td(fmt.money(tS/tB),1)}${td(fmt.cnt(tC/tB),1)}${td('-',1)}${td(fmt.money(tT),1)}</tr>${slots.rows.map((y,i)=>row(y,i,'plan')).join('')}${auto.map((y,i)=>row(y,i,'auto')).join('')}</tbody>`;
+  document.getElementById('slotTable').innerHTML=`<thead><tr>${cols.map((c,i)=>`<th${i>=7?' class="num"':''}>${c}</th>`).join('')}</tr></thead><tbody><tr class="total">${td('')}${td('')}${td('')}${td('total_plan')}${td('합계 (모바일전략 편성)')}${td('')}${td('')}${td('100.0%',1)}${td(fmt.money(tS),1)}${td(fmt.pct(tS/tT),1)}${td(fmt.cnt(tC),1)}${td('100.0%',1)}${td(fmt.n1(tB),1)}${td(fmt.money(tS/tB),1)}${td(fmt.cnt(tC/tB),1)}${td('-',1)}${td(fmt.money(tT),1)}${td(miniCols(bucketSeries(r,sSales).vals),1)}</tr>${slots.rows.map((y,i)=>row(y,i,'plan')).join('')}${auto.map((y,i)=>row(y,i,'auto')).join('')}</tbody>`;
   /* 가중치 막대 + 주요 탭 PV */
   const prevMap=new Map((prev?prev.rows:[]).map(y=>[y.slot.code,y]));
   hbars(document.getElementById('weightBars'),slots.rows.map(y=>({name:letterOf(y.slot.code)+' '+y.slot.name,v:y.w,p:prevMap.has(y.slot.code)?prevMap.get(y.slot.code).w:null,sub:`${fmt.pct(y.sShare)} · ${fmt.pct(y.cShare)}`,act:'k:'+y.slot.code,

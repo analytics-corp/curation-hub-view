@@ -22,15 +22,16 @@ function hbars(box,rows,fmtV,head){
 function columnChart(box,labels,cur,prev,fmtV,opt){
   opt=opt||{};box.innerHTML='';
   const W=opt.w||640,H=opt.h||220,L=56,R=12,T=18,B=30;const n=Math.max(1,labels.length);
-  const v=cur.map(x=>x==null?0:x),pv=(prev||[]).map(x=>x==null?0:x);const max=niceMax(Math.max(...v,...pv,1)*1.05);const y=q=>T+(H-T-B)*(1-q/max);
+  const v=cur.map(x=>x==null?0:x),pv=(prev||[]).map(x=>x==null?0:x);const top=Math.max(...v,...pv,1)*1.05,max=opt.ints?4*Math.max(1,Math.ceil(niceMax(top/4))):niceMax(top);const y=q=>T+(H-T-B)*(1-q/max);
   const s=svg('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':opt.label||'막대 차트'});
+  const slot=(W-L-R)/n;labels.forEach((l,i)=>{if(/\((토|일)\)$/.test(l))s.appendChild(svg('rect',{x:L+i*slot,y:T,width:slot,height:H-T-B,class:'wkend'}));});   /* 주말 띠 */
   for(let i=0;i<=4;i++){const q=max*i/4;s.appendChild(svg('line',{x1:L,x2:W-R,y1:y(q),y2:y(q),class:'grid'}));s.appendChild(svg('text',{x:L-6,y:y(q)+4,class:'ax','text-anchor':'end'},fmtV(q)));}
-  const slot=(W-L-R)/n,bw=Math.min(24,Math.max(2,slot-4));let maxI=0;v.forEach((q,i)=>{if(q>v[maxI])maxI=i;});
-  v.forEach((q,i)=>{const x=L+i*slot+(slot-bw)/2;const h=Math.max(0,y(0)-y(q));const p=svg('path',{d:capPath(x,y(q),bw,h,4),class:'bar'+(cur[i]==null?' miss':'')});
+  const bw=Math.min(24,Math.max(2,slot-4));let maxI=0;v.forEach((q,i)=>{if(q>v[maxI])maxI=i;});
+  v.forEach((q,i)=>{const x=L+i*slot+(slot-bw)/2;const h=Math.max(0,y(0)-y(q));const p=svg('path',{d:capPath(x,y(q),bw,h,4),class:'bar'+(cur[i]==null?' miss':'')+(opt.hot>=0&&opt.hot!==i?' dim':'')});
     p.appendChild(svg('title',{},`${labels[i]} · ${cur[i]==null?'값 없음':fmtV(q)}${prev&&prev[i]!=null?' · 비교 '+fmtV(prev[i]):''}`));s.appendChild(p);
-    if(i===maxI||i===n-1)s.appendChild(svg('text',{x:x+bw/2,y:y(q)-5,class:'lbl2','text-anchor':'middle'},fmtV(q)));});
+    if(opt.all||i===maxI||(i===n-1&&(n-1-maxI)*slot>44)){const far=W-(x+bw/2)<34;s.appendChild(svg('text',{x:far?W-2:x+bw/2,y:y(q)-5,class:'lbl2 halo','text-anchor':far?'end':'middle'},fmtV(q)));}});
   if(prev&&prev.length>1){s.appendChild(svg('polyline',{points:pv.slice(0,n).map((q,i)=>`${L+i*slot+slot/2},${y(q)}`).join(' '),class:'prevline'}));}
-  const step=Math.ceil(n/8);labels.forEach((l,i)=>{if(i%step===0||i===n-1)s.appendChild(svg('text',{x:L+i*slot+slot/2,y:H-10,class:'ax','text-anchor':'middle'},l));});
+  const lw=Math.max(...labels.map(l=>l.length))*6+10,step=Math.max(Math.ceil(n/8),Math.ceil(lw/slot)),edge=n>1&&slot<24;labels.forEach((l,i)=>{if((i%step===0&&(n-1-i)*slot>=(edge?lw*1.5:lw))||i===n-1)s.appendChild(svg('text',{x:L+i*slot+slot/2,y:H-10,class:'ax','text-anchor':i===n-1&&edge?'end':'middle'},l));});
   box.appendChild(s);
 }
 

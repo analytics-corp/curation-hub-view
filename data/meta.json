@@ -1,0 +1,28 @@
+{
+  "contract_version": "0.1",
+  "mock": true,
+  "pipeline_version": "mock",
+  "base_date": "2026-10-23",
+  "data_min": "2025-11-01",
+  "data_max": "2026-10-23",
+  "rows": {
+    "slots": 23,
+    "teams": 24,
+    "mds": 76,
+    "daily_slot": 8211,
+    "daily_team": 8568,
+    "daily_team_slot": 19896,
+    "traffic": 357,
+    "events": 2723
+  },
+  "files": {
+    "slots": "mock-2026-10-23/slots.csv",
+    "teams": "mock-2026-10-23/teams.csv",
+    "mds": "mock-2026-10-23/mds.csv",
+    "daily_slot": "mock-2026-10-23/daily_slot.csv",
+    "daily_team": "mock-2026-10-23/daily_team.csv",
+    "daily_team_slot": "mock-2026-10-23/daily_team_slot.csv",
+    "traffic": "mock-2026-10-23/traffic.csv",
+    "events": "mock-2026-10-23/events.csv"
+  }
+}
