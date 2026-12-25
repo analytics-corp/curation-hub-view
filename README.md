@@ -46,8 +46,8 @@
 | 5 | `daily_team.csv` | date, team, sales, profit | 팀·날짜 1행 | 실적 시트 3 |
 | 6 | `daily_team_slot.csv` | date, team, slot, banners | 편성이 있는 조합만 | 편성표 팀별 카운트 또는 마스터 리스트 |
 | 7 | `traffic.csv` | date, DAU, 현대홈쇼핑, 별도탭 (다른 탭 열 추가 가능) | 빈 칸은 결측 | GA4 |
-| 8 | `events.csv` | event_id, slot, team, md, brand, title, start, end, sales, total, note | event_id 중복 금지, end 빈 칸은 상시 노출 | 실적 시트 1 |
-| 9 | `meta.json` | contract_version `"0.1"`, mock, base_date = data_max, data_min, data_max, rows, files | rows가 실제 행 수와 다르면 화면이 데이터를 쓰지 않고 이유를 보여 줌. 실데이터는 mock을 false로. 선택: `built_at`(예: `2026-12-25T07:10:00+09:00`)을 넣으면 화면 위에 갱신 시각이 나옴 | 생성 코드 |
+| 8 | `events.csv` | event_id, slot, team, md, brand, title, start, end, sales, total, note | event_id 중복 금지, end 빈 칸은 상시 노출. event_id는 공유 링크에 쓰이므로 매일 새로 매기지 말고 배너 정보로 만든 고정 번호를 쓰고, 맨 앞에 글자 `E`를 붙임(숫자와 e로만 된 번호는 화면이 큰 숫자로 읽어 서로 겹칠 수 있음) | 실적 시트 1 |
+| 9 | `meta.json` | contract_version `"0.1"`, mock, base_date = data_max, data_min, data_max, rows, files | rows가 실제 행 수와 다르면 화면이 데이터를 쓰지 않고 이유를 보여 줌. 실데이터는 mock을 false로. 꼭 넣을 것(없어도 화면은 열림): `built_at`(예: `2026-12-25T07:10:00+09:00`)을 넣으면 화면 위에 갱신 시각이 나옴 | 생성 코드 |
 
 갱신 순서: ① `data/2026-12-21/` 같은 새 폴더에 CSV 8개를 쓴다 ② 검사한다 ③ `meta.json`을 **마지막에** 교체한다. ③ 전에 실패하면 화면은 직전 날짜를 계속 보여 줍니다. 되돌리려면 직전 `meta.json`을 되돌립니다. 데이터는 8일 이상이어야 합니다(전주 같은 요일 비교).
 
