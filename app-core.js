@@ -2,8 +2,9 @@
 'use strict';
 const VIEWS=['home','slot','team','event','daily','guide'];
 const PRESETS={d1:'전일',d7:'최근 7일',d30:'최근 30일',m0:'이번 달',m1:'전월',ytd:'연초 누계'};
+const TAB_NAMES={home:'편성 요약',slot:'구좌별 현황',team:'영업팀별 현황',event:'전시 행사별 현황',daily:'데일리 리포트',guide:'기준 안내'};
 const TITLES={home:['편성 요약','조회 기간의 편성 자원·실적·트래픽 3종 정보를 한 화면에 모았습니다. 증감은 직전 같은 길이 기간과 비교합니다.'],
- slot:['구좌별 현황','편성 구좌의 위치와 결과. 왼쪽 앱 화면에서 선택한 구좌만 밝게 보이고, 오른쪽에서 화면과 구좌를 고르면 결과가 바뀝니다. 아래 표는 리포트 1번 시트 구성을 일 단위로 옮긴 것입니다.'],
+ slot:['구좌별 현황','편성 구좌의 위치와 결과. 휴대폰 화면에서 구좌를 누르거나 목록에서 고르면 결과가 바뀝니다. 아래 표는 리포트 1번 시트 구성을 일 단위로 옮긴 것입니다.'],
  team:['영업팀별 현황','팀이 쓴 편성 자원과 거둔 매출을 나란히 놓고 4개 효율 그룹으로 나눕니다. 리포트 2번 시트와 시각화 차트(Ver.12) 기준.'],
  event:['전시 행사별 현황','행사(배너) 단위 구좌 유입 실적. 행사·MD TOP 5를 먼저 보고, 더 보기로 전체 목록을 폅니다.'],
  daily:['편성 데일리 리포트','전일 마감 3종 정보 변동, 구좌별 증감, 리포트 초안, 운영 사이클.'],
@@ -11,7 +12,7 @@ const TITLES={home:['편성 요약','조회 기간의 편성 자원·실적·트
 const METRICS={sales:['구좌 발생 매출',v=>fmt.money(v)],clk:['클릭수',v=>fmt.cnt(v)],w:['가중치',v=>fmt.pct(v)],perBn:['배너 1개당 매출',v=>fmt.money(v)],ratio:['구좌 매출 비중',v=>fmt.pct(v)],rb:['재구매율',v=>fmt.pct(v)]};
 const GROUPS={1:['1그룹','고효율'],2:['2그룹','준효율'],3:['3그룹','비활성'],4:['4그룹','저효율']};
 const DEF={view:'home',preset:'d7',sortKey:'sales',sortDir:-1,metric:'sales',scr:'all',heat:'sales',rank:'slot',map:'clk'};
-const state={view:'home',preset:'d7',from:0,to:0,team:'',md:'',brand:'',slot:'',q:'',sort:{key:'sales',dir:-1},metric:'sales',scr:'all',heat:'sales',rank:'slot',map:'clk',pick:'',moreE:false,moreM:false,limit:50};
+const state={view:'home',preset:'d7',from:0,to:0,team:'',md:'',brand:'',slot:'',q:'',sort:{key:'sales',dir:-1},metric:'sales',scr:'all',heat:'sales',rank:'slot',map:'clk',pick:'',moreE:false,moreM:false,limit:50,detail:''};
 
 /* ---------- 표기 ---------- */
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -23,8 +24,8 @@ const fmt={
   pp:v=>v==null||!isFinite(v)?'-':(v>0?'+':'')+(v*100).toFixed(1)+'%p',
   date:iso=>iso.replace(/-/g,'.'),mmdd:iso=>iso.slice(5).replace('-','.')};
 function deltaHTML(c,p,kind){
-  if(p==null||!isFinite(p)||c==null||!isFinite(c)||(p===0&&kind==='pct'))return '<span class="flat">비교값 없음</span>';
-  if(p===0)return c>0?'<span class="pill" title="비교 기간에는 값이 없습니다">신규</span>':'<span class="flat">-</span>';
+  if(p==null||!isFinite(p)||c==null||!isFinite(c)||(p===0&&kind==='pct'))return NA('비교 없음');
+  if(p===0)return c>0?'<span class="pill" title="비교 기간에는 값이 없습니다">신규</span>':NA('둘 다 0');
   const g=(c-p)/Math.abs(p);const cls=Math.abs(g)<0.005?'flat':g>0?'up':'down';const arrow=cls==='up'?'▲':cls==='down'?'▼':'·';
   const amt=kind==='pct'?fmt.pp(c-p):kind==='cnt'?(c-p>0?'+':'')+fmt.cnt(c-p):(c-p>0?'+':'')+fmt.money(c-p);
   return `<span class="${cls}">${arrow} ${g>=3?(g+1>=10?fmt.cnt(g+1):(g+1).toFixed(1))+'배':(Math.abs(g)*100).toFixed(1)+'%'}</span> <span class="amt">${amt}</span>`;}
@@ -89,20 +90,21 @@ function slotValues(slots,k){const rows=slots.rows.map(x=>({code:x.slot.code,v:s
   const m=new Map();rows.forEach((x,i)=>m.set(x.code,{v:x.v,rank:i,text:METRICS[k][1](x.v)}));return m;}
 
 /* ---------- 링크 상태 ---------- */
-function parseHash(){const h=(location.hash||'').replace(/^#/,'');const o={view:'home',team:'',md:'',brand:'',slot:'',q:'',sortKey:'sales',sortDir:-1,metric:'sales',pick:'',scr:'all',heat:'sales',rank:'slot',map:'clk',preset:'d7',range:null};if(!h)return o;
+function parseHash(){const h=(location.hash||'').replace(/^#/,'');const o={view:'home',team:'',md:'',brand:'',slot:'',q:'',sortKey:'sales',sortDir:-1,metric:'sales',pick:'',scr:'all',heat:'sales',rank:'slot',map:'clk',preset:'d7',range:null,detail:''};if(!h)return o;
   h.split('&').forEach(kv=>{const i=kv.indexOf('=');if(i<0)return;const k=kv.slice(0,i),v=decodeURIComponent(kv.slice(i+1));
     if(k==='v'&&VIEWS.includes(v))o.view=v;else if(k==='p'){if(PRESETS[v])o.preset=v;else{const m=/^(\d{4}-\d{2}-\d{2})~(\d{4}-\d{2}-\d{2})$/.exec(v);if(m)o.range=[m[1],m[2]];}}
     else if(k==='t'&&TEAMS.some(t=>t.name===v))o.team=v;else if(k==='m'&&MDS.some(x=>x.code===v))o.md=v;else if(k==='b'&&BRAND_LIST.includes(v))o.brand=v;
     else if(k==='s'&&SLOTS.some(s=>s.code===v))o.slot=v;else if(k==='q')o.q=v.slice(0,40);else if(k==='x'&&METRICS[v])o.metric=v;else if(k==='h'&&HEATS[v])o.heat=v;else if(k==='r'&&RANKS[v])o.rank=v;else if(k==='a'&&MAPS[v])o.map=v;else if(k==='k'&&SLOTS.some(s=>s.code===v))o.pick=v;else if(k==='c'&&(v==='all'||SCREENS.some(s=>s[0]===v)))o.scr=v;
+    else if(k==='d'&&BANNERS.some(b=>String(b.id)===v))o.detail=v;
     else if(k==='o'){const m=/^([a-z]+):(a|d)$/.exec(v);if(m){o.sortKey=m[1];o.sortDir=m[2]==='a'?1:-1;}}});
   return o;}
-function applyHash(){const s=parseHash();state.view=s.view;state.team=s.team;state.md=s.md;state.brand=s.brand;state.slot=s.slot;state.q=s.q;state.sort={key:s.sortKey,dir:s.sortDir};state.metric=s.metric;state.pick=s.pick;state.scr=s.scr;state.heat=s.heat;state.rank=s.rank;state.map=s.map;state.limit=50;state.moreE=false;state.moreM=false;
+function applyHash(){const s=parseHash();state.view=s.view;state.team=s.team;state.md=s.md;state.brand=s.brand;state.slot=s.slot;state.q=s.q;state.sort={key:s.sortKey,dir:s.sortDir};state.metric=s.metric;state.pick=s.pick;state.scr=s.scr;state.heat=s.heat;state.rank=s.rank;state.map=s.map;state.detail=s.detail;state.limit=50;state.moreE=false;state.moreM=false;
   if(s.range&&applyCustom(s.range[0],s.range[1]))return;applyPreset(s.preset);}
 function serialize(){const a=[];const add=(k,v)=>a.push(k+'='+encodeURIComponent(v));
   if(state.view!==DEF.view)add('v',state.view);if(state.preset!==DEF.preset)add('p',state.preset||(DATES[state.from]+'~'+DATES[state.to]));
   if(state.team)add('t',state.team);if(state.md)add('m',state.md);if(state.brand)add('b',state.brand);if(state.slot)add('s',state.slot);if(state.q.trim())add('q',state.q.trim().slice(0,40));
   if(state.metric!==DEF.metric)add('x',state.metric);if(state.pick)add('k',state.pick);if(state.scr!==DEF.scr)add('c',state.scr);if(state.heat!==DEF.heat)add('h',state.heat);if(state.rank!==DEF.rank)add('r',state.rank);if(state.map!==DEF.map)add('a',state.map);
-  if(state.sort.key!==DEF.sortKey||state.sort.dir!==DEF.sortDir)add('o',state.sort.key+':'+(state.sort.dir>0?'a':'d'));return a.join('&');}
+  if(state.sort.key!==DEF.sortKey||state.sort.dir!==DEF.sortDir)add('o',state.sort.key+':'+(state.sort.dir>0?'a':'d'));if(state.detail)add('d',state.detail);return a.join('&');}
 function writeHash(push){const h=serialize();if(h===(location.hash||'').replace(/^#/,''))return;try{const base=location.href.split('#')[0];const u=h?base+'#'+h:base;if(push)history.pushState(null,'',u);else history.replaceState(null,'',u);}catch(e){}}
 function currentURL(){const h=serialize();return location.href.split('#')[0]+(h?'#'+h:'');}
 
@@ -115,12 +117,9 @@ function showTip(html,x,y){const t=document.getElementById('tip');if(!t)return;t
 function hideTip(){const t=document.getElementById('tip');if(t)t.style.display='none';}
 function bindTip(el,html){el.addEventListener('pointermove',e=>showTip(typeof html==='function'?html():html,e.clientX,e.clientY));el.addEventListener('pointerleave',hideTip);}
 function applyTheme(){let th='light';try{th=localStorage.getItem('hub-theme')||'light';}catch(e){}document.documentElement.setAttribute('data-theme',th);}
-function setNav(off){const a=document.querySelector('.app');if(a){if(off)a.classList.add('nav-off');else a.classList.remove('nav-off');}const b=document.getElementById('btnNav');if(b){b.setAttribute('aria-pressed',String(off));b.title=off?'왼쪽 메뉴를 다시 엽니다':'왼쪽 메뉴를 숨기고 화면을 넓게 봅니다';const s=b.querySelector('span');if(s)s.textContent=off?'메뉴 보기':'메뉴 숨기기';}}
-function applyNav(){let off=false;try{off=localStorage.getItem('hub-nav')==='off';}catch(e){}setNav(off);}
-function toggleNav(){const a=document.querySelector('.app');const off=!(a&&a.classList.contains('nav-off'));setNav(off);try{localStorage.setItem('hub-nav',off?'off':'on');}catch(e){}}
 function toggleTheme(){const cur=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',cur);try{localStorage.setItem('hub-theme',cur);}catch(e){}}
 function groupPill(g){return g?`<span class="gpill g${g}">${GROUPS[g][0]} ${GROUPS[g][1]}</span>`:'<span class="pill none">편성 없음</span>';}
-function heatCell(v,min,max,text){const t=max>min?(v-min)/(max-min):0;const c=heat(t*0.8);return `<td class="num heat"><i style="background:${c.bg}"></i><span>${text}</span></td>`;}
+function heatCell(v,min,max,text){const t=max>min?(v-min)/(max-min):0;return `<td class="num heat"><i style="--a:${(.05+t*.42).toFixed(3)}"></i><span>${text}</span></td>`;}
 const td=(v,num)=>`<td${num?' class="num"':''}>${v}</td>`;
 const th=(label,key,num,cur)=>`<th class="${num?'num ':''}${key?'sortable':''}"${key?` data-key="${key}"`:''}>${label}${cur&&cur.key===key?(cur.dir>0?' ▲':' ▼'):''}</th>`;
 const screenName=code=>(SCREENS.find(s=>s[0]===(LAYOUT[code]||{}).scr)||['','-'])[1];
@@ -150,5 +149,5 @@ function render(push){
   document.getElementById('pageTitle').textContent=TITLES[state.view][0];document.getElementById('pageSub').textContent=TITLES[state.view][1];document.title=TITLES[state.view][0]+' · '+APP.name;
   document.getElementById('filters').hidden=state.view==='guide'||state.view==='daily';
   const ctx={r,p,slots:aggSlots(r),prev:p?aggSlots(p):null};ctx.teams=aggTeams(r,ctx.slots.weights);ctx.prevTeams=p?aggTeams(p,ctx.slots.weights):null;
-  if(V[state.view])V[state.view](ctx);if(typeof tidyText==='function')tidyText(document.querySelector('main'));writeHash(!!push);}
+  if(V[state.view])V[state.view](ctx);if(typeof tidyText==='function')tidyText(document.querySelector('main'));renderShell();writeHash(!!push);}
 const V={};

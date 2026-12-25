@@ -4,11 +4,11 @@
 .app.loading main>:not(#loadBox){display:none!important}
 .mt12{margin-top:12px}
 .seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.seg button{padding:4px 11px;border:1px solid var(--line);border-radius:999px;background:var(--surface);font-size:12px;font-weight:600;color:var(--ink-2)}
-.seg button:hover{background:var(--surface-2)}.seg button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--accent-wash)}
+.seg button:hover{background:var(--surface-2)}.seg button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent-ink);background:var(--accent-wash)}
 table.wk{width:100%;border-collapse:separate;border-spacing:3px;table-layout:fixed;font-size:12px}
 table.wk th{font-size:11px;font-weight:600;color:var(--muted);text-align:center;padding:2px 0}table.wk th.rl{width:62px;text-align:left;white-space:nowrap}
 table.wk td{height:36px;padding:3px 2px;border-radius:5px;text-align:center;font-variant-numeric:tabular-nums;background:rgba(var(--heat),var(--a,0));line-height:1.2;white-space:nowrap}
-table.wk td small{display:block;font-size:10px;color:var(--ink-2)}table.wk td.off{background:none}table.wk td.none{background:var(--surface-2);color:var(--muted)}table.wk tr.avg th,table.wk tr.avg td{font-style:normal;font-weight:700;color:var(--ink)}
+table.wk td small{display:block;font-size:10px;color:var(--ink)}table.wk td.off{background:none}table.wk td.none{background:var(--surface-2);color:var(--muted)}table.wk tr.avg th,table.wk tr.avg td{font-style:normal;font-weight:700;color:var(--ink)}
 .wk-key{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--ink-2);margin-top:8px}.wk-key i{display:block;width:18px;height:10px;border-radius:2px;background:rgba(var(--heat),var(--a))}
 .dr-list{display:flex;flex-direction:column;gap:2px}
 .dr-row{display:grid;grid-template-columns:minmax(0,140px) minmax(0,1fr) 88px;align-items:center;gap:10px;width:100%;padding:5px 8px;border:1px solid transparent;border-radius:8px;background:none;text-align:left;font-size:12px}

@@ -29,6 +29,8 @@ V.daily=function(){
 
 /* ---------- 공통 동작: t 팀, m MD, b 브랜드, q 검색, k 구좌 선택 ---------- */
 function act(code){const i=code.indexOf(':');const k=code.slice(0,i),v=code.slice(i+1);
+  if(k==='e'){openDetail(v,true);return;}
+  if(state.detail){state.detail='';state[{t:'team',m:'md',b:'brand'}[k]]='';}   /* 상세 창에서 누르면 켜고 끄기가 아니라 그 조건으로 연다 */
   if(k==='k'){state.pick=v;state.view='slot';render(true);window.scrollTo(0,0);return;}
   if(k==='t')state.team=state.team===v?'':v;else if(k==='m')state.md=state.md===v?'':v;else if(k==='b')state.brand=state.brand===v?'':v;else if(k==='q')state.q=state.q===v?'':v.slice(0,40);
   if(state.view!=='event'){state.view='event';state.moreE=true;}state.limit=50;render(true);window.scrollTo(0,0);}
@@ -48,7 +50,7 @@ function tidyText(root){if(!root||!document.createTreeWalker)return;const w=docu
     n.parentNode.replaceChild(f,n);});}
 
 function init(){
-  buildSlotOrder();fillFilterOptions();applyHash();tidyText(document.querySelector('.nav'));
+  buildSlotOrder();fillFilterOptions();applyHash();initShell();
   document.getElementById('appFoot').textContent=`${META.mock?META.dataKind+' · ':''}${META.baseDate} · ${APP.version}`;
   const on=(id,ev,fn)=>{const e=document.getElementById(id);if(e)e.addEventListener(ev,fn);};
   document.querySelectorAll('.nav button[data-view]').forEach(b=>b.addEventListener('click',()=>{state.view=b.dataset.view;state.limit=50;render(true);window.scrollTo(0,0);}));
@@ -60,9 +62,9 @@ function init(){
   on('fBrand','change',e=>{const v=e.target.value.trim();state.brand=BRAND_LIST.includes(v)?v:'';render();});
   on('fSlot','change',e=>{state.slot=e.target.value;render();});
   on('fQ','input',e=>{state.q=e.target.value.slice(0,40);state.limit=50;render();});
-  on('fReset','click',resetFilters);on('eReset','click',resetFilters);on('btnCopy','click',copyLink);on('btnTheme','click',toggleTheme);on('btnNav','click',toggleNav);on('teamBack','click',()=>{state.team='';state.md='';render(true);});
+  on('fReset','click',resetFilters);on('eReset','click',resetFilters);on('btnCopy','click',copyLink);on('btnTheme','click',toggleTheme);on('teamBack','click',()=>{state.team='';state.md='';render(true);});
   on('eMore','click',()=>{state.limit+=50;render();});
-  const dt=document.getElementById('dimToggle');if(dt){dt.checked=dimOn();dt.addEventListener('change',()=>{try{localStorage.setItem('hubDim',dt.checked?'1':'0');}catch(e){}const ps=document.getElementById('phoneShot');if(ps)ps.classList.toggle('nodim',!dt.checked);});}
+  phoneInit();
   document.addEventListener('click',e=>{const t=e.target;if(!(t instanceof Element))return;
     const cb=t.closest('[data-cal]');if(cb){openPicker(cb.dataset.cal);return;}
     const pr=t.closest('[data-preset]');if(pr){applyPreset(pr.dataset.preset);render();return;}
@@ -73,16 +75,16 @@ function init(){
     const rk=t.closest('[data-rank]');if(rk){state.rank=rk.dataset.rank;render();return;}
     const mp=t.closest('[data-map]');if(mp){state.map=mp.dataset.map;render();return;}
     const mt=t.closest('[data-metric]');if(mt){state.metric=mt.dataset.metric;render();return;}
-    const sc=t.closest('[data-scr]');if(sc){state.scr=sc.dataset.scr;state.pick='';render();return;}
-    const pk=t.closest('[data-pick]');if(pk){state.pick=pk.dataset.pick;if(state.view!=='slot')state.view='slot';render(true);return;}
+    const sc=t.closest('[data-scr]');if(sc){state.scr=sc.dataset.scr;state.pick='';render();refocus('#screens','scr',state.scr);return;}
+    const pk=t.closest('[data-pick]');if(pk){pickSlot(pk);return;}
     const tg=t.closest('[data-toggle]');if(tg){if(tg.dataset.toggle==='E')state.moreE=!state.moreE;else state.moreM=!state.moreM;render();return;}
     const h=t.closest('th.sortable');if(h){const k=h.dataset.key;if(state.sort.key===k)state.sort.dir=-state.sort.dir;else state.sort={key:k,dir:k==='team'||k==='slot'?1:-1};render();return;}});
-  document.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const el=e.target&&e.target.closest?e.target.closest('[data-pick],[data-act]'):null;if(el){e.preventDefault();if(el.dataset.pick){state.pick=el.dataset.pick;if(state.view!=='slot')state.view='slot';render(true);}else act(el.dataset.act);}}});
+  document.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const el=e.target&&e.target.closest?e.target.closest('[data-pick],[data-act]'):null;if(el){e.preventDefault();if(el.dataset.pick)pickSlot(el);else act(el.dataset.act);}}});
   window.addEventListener('hashchange',()=>{applyHash();render();});
   let rz=0;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(state.view==='slot'||state.view==='team')render();},200);});   /* 지도는 폭에 맞춰 다시 그린다 */
   render();
 }
 /* 시작: 데이터를 다 읽은 뒤 화면을 그린다. 실패하면 이유를 보여 준다 */
 function loadFailed(e){console.error(e);document.getElementById('loadBox').innerHTML='<b>데이터를 불러오지 못했습니다</b><p>잠시 후 새로고침해 주세요. 계속되면 담당자에게 아래 내용을 알려 주세요.</p><p id="loadErr">'+esc(e&&e.message||e)+'</p>';}
-function boot(){applyTheme();applyNav();return fetchData().then(()=>{document.querySelector('.app').classList.remove('loading');document.getElementById('loadBox').hidden=true;init();}).catch(loadFailed);}
+function boot(){applyTheme();return fetchData().then(()=>{document.querySelector('.app').classList.remove('loading');document.getElementById('loadBox').hidden=true;init();}).catch(loadFailed);}
 if(typeof fetch==='function')boot();

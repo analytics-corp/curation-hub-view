@@ -10,26 +10,31 @@
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="styles-slot.css">
 <link rel="stylesheet" href="styles-viz.css">
+<link rel="stylesheet" href="styles-shell.css">
 </head>
 <body>
 <noscript><div style="padding:24px">이 화면은 JavaScript가 켜져 있어야 표시됩니다.</div></noscript>
 <div class="app loading">
-<aside class="nav">
-  <div class="brand"><span id="appName">모바일 편성 허브</span><small id="appTag"><span class="nw">편성 자원·실적·트래픽</span> 일 단위 조회</small></div>
-  <button type="button" data-view="home" aria-current="page">편성 요약</button>
-  <button type="button" data-view="slot">구좌별 현황</button>
-  <button type="button" data-view="team">영업팀별 현황</button>
-  <button type="button" data-view="event">전시 행사별 현황</button>
-  <button type="button" data-view="daily">편성 데일리 리포트</button>
-  <button type="button" data-view="guide">기준 안내</button>
-  <div class="spacer"></div>
-  <div class="foot" id="appFoot"></div>
-</aside>
+<header class="nav" id="appNav">
+  <div class="nav-main">
+    <button type="button" class="brand" id="brandHome" title="편성 요약으로 이동"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#8377f0"/><path d="M0 24 24 0a8 8 0 0 1 8 8v16a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8z" fill="#5a48d8" opacity=".8"/><path d="M7.500 7.500h17v6h-17zM7.500 16.500h7.500v8H7.500zM18 16.500h6.500v8H18z" fill="#fff"/></svg><span class="bt"><span id="appName">모바일 편성 허브</span><small id="appTag">편성 자원·실적·트래픽</small></span></button>
+    <nav class="tabs" aria-label="화면">
+      <button type="button" data-view="home" aria-current="page">편성 요약</button>
+      <button type="button" data-view="slot">구좌별 현황</button>
+      <button type="button" data-view="team">영업팀별 현황</button>
+      <button type="button" data-view="event">전시 행사별 현황</button>
+      <button type="button" data-view="daily">데일리 리포트</button>
+      <button type="button" data-view="guide">기준 안내</button>
+    </nav>
+    <div class="nav-r"><span class="asof" id="asOf"></span><button type="button" class="icb" id="btnTheme" aria-label="밝은 화면·어두운 화면 전환" title="밝은 화면·어두운 화면 전환"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M16.500 11.500A7 7 0 1 1 8.500 3.500a5.600 5.600 0 0 0 8 8z"/></svg></button></div>
+  </div>
+  <div class="nav-sub"><div class="anchors" id="anchors" role="navigation" aria-label="화면 안 바로가기"></div><button type="button" class="fsum" id="fSum" aria-expanded="false" aria-controls="filters" title="누르면 이 자리에서 조회 조건을 펴고 접습니다" hidden></button></div>
+</header>
 <main>
   <div id="loadBox" role="status">데이터를 불러오는 중입니다</div>
   <div class="head">
-    <div class="htext"><div class="tline"><button type="button" class="btn navbtn small" id="btnNav" aria-pressed="false" title="왼쪽 메뉴를 숨기고 화면을 넓게 봅니다"><i></i><span>메뉴 숨기기</span></button><h1 id="pageTitle">편성 요약</h1></div><div class="sub" id="pageSub"></div><div class="chips" id="chips"></div></div>
-    <div class="actions"><button type="button" class="btn" id="btnCopy" title="지금 보는 화면과 조회 조건이 담긴 링크를 복사합니다">링크 복사</button><button type="button" class="btn primary" id="btnTheme">다크/라이트</button></div>
+    <div class="htext"><h1 id="pageTitle">편성 요약</h1><div class="sub" id="pageSub"></div><div class="chips" id="chips"></div></div>
+    <div class="actions"><button type="button" class="btn" id="btnCopy" title="지금 보는 화면과 조회 조건이 담긴 링크를 복사합니다">링크 복사</button></div>
   </div>
   <div class="filters" id="filters">
     <div class="f period"><span class="lbl">조회 기간 (시작일 ~ 종료일)</span><div class="row"><span class="dt"><input type="text" id="fFrom" inputmode="numeric" maxlength="10" placeholder="YYYY.MM.DD" aria-label="시작일" autocomplete="off"><button type="button" class="cal" data-cal="fFrom" title="달력에서 시작일 고르기" aria-label="시작일 달력"></button><input type="date" class="dpick" id="fFromPick" tabindex="-1" aria-hidden="true"></span><span class="tilde">~</span><span class="dt"><input type="text" id="fTo" inputmode="numeric" maxlength="10" placeholder="YYYY.MM.DD" aria-label="종료일" autocomplete="off"><button type="button" class="cal" data-cal="fTo" title="달력에서 종료일 고르기" aria-label="종료일 달력"></button><input type="date" class="dpick" id="fToPick" tabindex="-1" aria-hidden="true"></span><div class="presets" id="presets"></div></div></div>
@@ -39,47 +44,48 @@
     <label>편성 구좌<select id="fSlot"><option value="">전체</option></select></label>
     <label>행사 검색<input type="search" id="fQ" placeholder="전시명 · 브랜드 · MD코드" maxlength="40"></label>
     <button type="button" class="btn" id="fReset">초기화</button>
+    <div class="favs" id="favs" role="group" aria-label="즐겨찾기"></div>
   </div>
 
   <!-- 편성 요약 -->
   <section class="view" id="view-home">
-    <div class="kpis" id="kpis"></div>
-    <div class="section-title"><h2>3종 정보</h2><span class="hint">편성 자원 · 실적 · 모바일 편성에서 발생한 트래픽. 종합 평가 산식은 설계 전이라 수치를 병기합니다.</span></div>
+    <div id="sec-kpi"><div class="kpis" id="kpis"></div></div>
+    <div class="section-title" id="sec-info"><h2>3종 정보</h2><span class="hint">편성 자원 · 실적 · 모바일 편성에서 발생한 트래픽. 종합 평가 산식은 설계 전이라 수치를 병기합니다.</span></div>
     <div class="grid3" id="infoCards"></div>
-    <div class="section-title"><h2>편성 구좌별 구좌 발생 매출</h2><span class="hint">굵은 막대 = 선택 기간, 가는 막대 = 비교 기간 · 구좌를 누르면 구좌별 현황으로 이동</span></div>
+    <div class="section-title" id="sec-bars"><h2>편성 구좌별 구좌 발생 매출</h2><span class="hint">굵은 막대 = 선택 기간, 가는 막대 = 비교 기간 · 구좌를 누르면 구좌별 현황으로 이동</span></div>
     <div class="grid2">
       <div class="card"><h3>구좌 발생 매출과 가중치</h3><div class="desc">가중치 내림차순 · 자동노출 영역은 제외</div><div class="scrolly"><div class="hbars" id="slotBars"></div></div><div class="legend"><span><i></i>선택 기간</span><span><i class="prev"></i>비교 기간</span></div></div>
       <div class="card"><h3>영업팀 TOP 10</h3><div class="desc">편성 구좌 발생 매출 기준 · 그룹은 선택 기간의 평균선으로 분류 · 팀을 누르면 해당 팀 행사 목록</div><div class="tw scrolly"><table class="data" id="teamTop"></table></div></div>
     </div>
-    <div class="section-title"><h2 id="trendTitle">일별 추이</h2><span class="hint">기간이 길면 주·월 단위로 묶입니다 · 일별일 때 옅은 띠는 주말</span></div>
+    <div class="section-title" id="sec-trend"><h2 id="trendTitle">일별 추이</h2><span class="hint">기간이 길면 주·월 단위로 묶입니다 · 일별일 때 옅은 띠는 주말</span></div>
     <div class="trends" id="trends"></div>
     <div class="grid2 mt12">
       <div class="card"><h3>요일별 성과</h3><div class="desc" id="heatDesc"></div><div class="seg" id="heatTabs" role="group" aria-label="요일별 성과 지표"></div><div class="scrolly" id="heatBox"></div></div>
       <div class="card"><h3>매출 증감 순위</h3><div class="desc" id="drDesc"></div><div class="seg" id="drTabs" role="group" aria-label="증감 순위 기준"></div><div id="drList"></div></div>
     </div>
-    <div class="section-title"><h2>사업부별 현황</h2><span class="hint">팀 집계를 사업부로 묶은 값 · 편성 1%당 매출 = 매출 ÷ (운영 비중 × 100)</span></div>
+    <div class="section-title" id="sec-bu"><h2>사업부별 현황</h2><span class="hint">팀 집계를 사업부로 묶은 값 · 편성 1%당 매출 = 매출 ÷ (운영 비중 × 100)</span></div>
     <div class="card"><div class="tw"><table class="data" id="buTable"></table></div></div>
-    <div class="section-title"><h2>BEST 5</h2><span class="hint">선택 기간과 하루라도 겹치는 행사의 구좌 유입 실적 기준</span></div>
+    <div class="section-title" id="sec-best"><h2>BEST 5</h2><span class="hint">선택 기간과 하루라도 겹치는 행사의 구좌 유입 실적 기준</span></div>
     <div class="grid4" id="best"></div>
   </section>
 
   <!-- 구좌별 현황 -->
   <section class="view" id="view-slot" hidden>
-    <div class="section-title"><h2>구좌 위치와 결과</h2><span class="hint">Hmall 광고 구좌 안내와 같은 구성 · 왼쪽 앱 화면의 빨간 점선이 선택한 구좌, 오른쪽에서 화면·구좌·순위 기준을 고르면 결과가 바뀝니다</span></div>
-    <div class="am-top"><div class="am-legend"><span class="lg"><i class="l-ad"></i>편성 구좌 (빨간 점선)</span><span class="lg"><i class="l-na"></i>구좌 밖 · 자동노출 영역</span></div><label class="am-switch"><input type="checkbox" id="dimToggle" checked>구좌 밖 영역 흐리게</label></div>
-    <div class="am-wrap">
-      <div class="am-phone"><div class="am-screen" id="phoneShot"></div><p class="am-hint" id="phoneCap"></p></div>
+    <div class="section-title" id="sec-pos"><h2>구좌 위치와 결과</h2><span class="hint" id="posHint"></span></div>
+    <div class="am-top"><div class="am-legend"><span class="lg"><i class="l-ad"></i>편성 구좌</span><span class="lg"><i class="l-na"></i>자동노출 · 구좌 아님</span></div><label class="am-switch"><input type="checkbox" id="toneToggle">성과 색 보기</label><label class="am-switch"><input type="checkbox" id="dimToggle" checked>구좌 밖 흐리게</label></div>
+    <div class="am-wrap" id="amWrap">
+      <div class="am-phone"><div class="phone" id="phone"></div><div class="ph-step" id="phStep"></div><p class="am-hint">화면 속 상품·행사는 위치를 보여 주는 예시</p></div>
       <div class="am-panel">
         <div class="am-card am-nav"><div class="am-seg" id="screens"></div><div class="am-chips" id="slotChips"></div></div>
         <div class="am-card"><div class="am-detail" id="slotDetail"></div></div>
       </div>
     </div>
-    <div class="section-title"><h2>구좌 효율 지도</h2><span class="hint">원 하나가 편성 구좌 하나 · 오른쪽일수록 클릭(배너)이 많고 위쪽일수록 1건(1개)당 매출이 큼 · 원을 누르면 위의 구좌 결과로 이동</span></div>
+    <div class="section-title" id="sec-map"><h2>구좌 효율 지도</h2><span class="hint">원 하나가 편성 구좌 하나 · 오른쪽일수록 클릭(배너)이 많고 위쪽일수록 1건(1개)당 매출이 큼 · 원을 누르면 위의 구좌 결과로 이동</span></div>
     <div class="card"><div class="seg" id="mapTabs" role="group" aria-label="구좌 효율 지도 기준"></div><div id="slotMap"></div></div>
-    <div class="section-title"><h2>편성 구좌별 효율</h2><span class="hint">리포트 1번 시트 구성 · 단위: 원, 건 · 일평균은 선택 기간 일수로 나눈 값 · 농도는 값 크기</span></div>
+    <div class="section-title" id="sec-eff"><h2>편성 구좌별 효율</h2><span class="hint">리포트 1번 시트 구성 · 단위: 원, 건 · 일평균은 선택 기간 일수로 나눈 값 · 농도는 값 크기</span></div>
     <div class="card"><div class="tw"><table class="data" id="slotTable"></table></div>
       <div class="note">편성 구분 "모바일전략"은 모바일전략팀이 편성하는 구좌이고, "자동노출"은 시스템이 자동으로 채우는 영역이라 가중치 산정에서 제외합니다. 가중치 = 구좌 발생 매출 비중 50% + 클릭수 비중 50%, 구좌 매출 비중 = 구좌 발생 매출 ÷ 전체 실적.</div></div>
-    <div class="grid2">
+    <div class="grid2" id="sec-wt">
       <div class="card"><h3>구좌별 가중치</h3><div class="desc">굵은 막대 = 선택 기간, 가는 막대 = 비교 기간 · 오른쪽 = 매출 비중 · 클릭 비중</div><div class="scrolly"><div class="hbars" id="weightBars"></div></div></div>
       <div class="card"><h3>주요 탭 PV (일평균)</h3><div class="desc">모바일 편성에서 발생한 트래픽 · 최근 6개월 월별 + 선택 기간</div><div class="tw scrolly"><table class="data" id="pvTable"></table></div></div>
     </div>
@@ -87,15 +93,15 @@
 
   <!-- 영업팀별 현황 -->
   <section class="view" id="view-team" hidden>
-    <div class="section-title"><h2>편성 자원 대비 매출</h2><span class="hint">팀별 편성 사용량 비중(회색)과 매출 비중(보라) · 매출 비중이 더 크면 쓴 것보다 많이 번 팀</span></div>
+    <div class="section-title" id="sec-bal"><h2>편성 자원 대비 매출</h2><span class="hint">팀별 편성 사용량 비중(회색)과 매출 비중(보라) · 매출 비중이 더 크면 쓴 것보다 많이 번 팀</span></div>
     <div class="grid2">
       <div class="card chart"><div id="dumbbell"></div><div class="legend"><span><i class="prev"></i>편성 사용량 비중 (가중치 반영)</span><span><i></i>매출 비중</span></div></div>
       <div class="card"><h3>효율 그룹</h3><div class="desc" id="groupMeta"></div><div class="grid4" id="groupCards" style="grid-template-columns:1fr 1fr"></div>
         <div class="note">그룹 규칙(Ver.12): 편성 구좌 발생 매출이 활동 팀 평균 이상이면 1·2그룹, 미만이면 3·4그룹. 편성 사용량이 평균 이하이면 1·3그룹, 초과면 2·4그룹. 편성이 없는 팀은 분류하지 않습니다.</div></div>
     </div>
-    <div class="section-title"><h2 id="teamMapTitle">영업팀 효율 지도</h2><span class="hint" id="teamMapHint"></span></div>
+    <div class="section-title" id="sec-tmap"><h2 id="teamMapTitle">영업팀 효율 지도</h2><span class="hint" id="teamMapHint"></span></div>
     <div class="card"><button type="button" class="btn small" id="teamBack" style="margin:0 0 10px" hidden>전체 팀 보기</button><div id="teamMap"></div></div>
-    <div class="section-title"><h2>영업팀별 모바일 편성 구좌 유입 현황</h2><span class="hint">팀을 누르면 해당 팀 행사 목록 · 편성 1%당 매출 = 매출 ÷ (운영 비중 × 100)</span></div>
+    <div class="section-title" id="sec-ttab"><h2>영업팀별 모바일 편성 구좌 유입 현황</h2><span class="hint">팀을 누르면 해당 팀 행사 목록 · 편성 1%당 매출 = 매출 ÷ (운영 비중 × 100)</span></div>
     <div class="card"><div class="tw"><table class="data" id="teamTable"></table></div>
       <div class="note">편성 운영 (가중치) = Σ 편성 건수 × (1 + 해당 구좌 가중치). 비교 기간은 직전 같은 길이 구간입니다.</div></div>
   </section>
@@ -113,19 +119,19 @@
   <!-- 편성 데일리 리포트 -->
   <section class="view" id="view-daily" hidden>
     <div class="card" id="dailyHead"></div>
-    <div class="section-title"><h2>3종 정보 변동</h2><span class="hint">기준일 vs 전일 vs 전주 동요일 · 코드 산출값만 인용</span></div>
+    <div class="section-title" id="sec-dchg"><h2>3종 정보 변동</h2><span class="hint">기준일 vs 전일 vs 전주 동요일 · 코드 산출값만 인용</span></div>
     <div class="card"><div class="tw"><table class="data" id="dailyTable"></table></div></div>
-    <div class="section-title"><h2>구좌별 전일 대비</h2><span class="hint">변동 폭이 큰 순 · 구좌를 누르면 구좌별 현황으로 이동</span></div>
+    <div class="section-title" id="sec-dslot"><h2>구좌별 전일 대비</h2><span class="hint">변동 폭이 큰 순 · 구좌를 누르면 구좌별 현황으로 이동</span></div>
     <div class="card"><div class="tw"><table class="data" id="slotDelta"></table></div></div>
-    <div class="section-title"><h2>리포트 초안</h2><span class="hint">승인 후 공유 채널로 발송</span></div>
+    <div class="section-title" id="sec-draft"><h2>리포트 초안</h2><span class="hint">승인 후 공유 채널로 발송</span></div>
     <div class="card draft" id="draft"></div>
-    <div class="section-title"><h2>일일 운영 사이클</h2><span class="hint">매일 1회, 전일 마감 데이터 기준</span></div>
+    <div class="section-title" id="sec-cycle"><h2>일일 운영 사이클</h2><span class="hint">매일 1회, 전일 마감 데이터 기준</span></div>
     <div class="steps" id="cycle"></div>
   </section>
 
   <!-- 기준 안내 -->
   <section class="view guide" id="view-guide" hidden>
-    <div class="section-title"><h2>지표 정의</h2></div>
+    <div class="section-title" id="sec-def"><h2>지표 정의</h2></div>
     <div class="card">
       <div class="gd" role="img" aria-label="구좌 가중치는 매출 비중의 절반과 클릭 비중의 절반을 더한 값이고, 편성 1퍼센트당 매출은 매출을 편성 사용량 비중으로 나눈 값입니다"><div class="gd-box"><strong>매출 비중</strong>× 50%</div><b>+</b><div class="gd-box"><strong>클릭 비중</strong>× 50%</div><b>=</b><div class="gd-box"><strong>구좌 가중치</strong>구좌의 가치</div></div>
       <div class="gd"><div class="gd-box"><strong>매출</strong>예: 1억원</div><b>÷</b><div class="gd-box"><strong>편성 사용량 비중</strong>예: 5%</div><b>=</b><div class="gd-box"><strong>편성 1%당 매출</strong>예: 2,000만원</div></div>
@@ -148,8 +154,12 @@
     </dl><div class="note" id="mockNote">이 화면은 가상 데이터로 만든 컨셉 목업입니다. 구좌명·팀명·브랜드명·코드는 실제 명칭을 쓰고, 실적·트래픽 등 모든 수치는 시드 고정 난수로 생성했습니다. 실제 수치가 아닙니다.</div></div>
     <div id="guideMore"></div>
   </section>
+  <div class="foot" id="appFoot"></div>
 </main>
 </div>
+<div class="modal" id="evModal" hidden><div class="modal-bg" data-mclose="1"></div><div class="modal-box" id="emBox" role="dialog" aria-modal="true" aria-labelledby="emTitle" tabindex="-1">
+  <div class="modal-head"><div><div class="crumb" id="emCrumb"></div><h2 id="emTitle"></h2></div><div class="acts"><button type="button" class="btn small" id="emPrev">‹ 이전</button><span class="pos" id="emPos"></span><button type="button" class="btn small" id="emNext">다음 ›</button><button type="button" class="btn small" id="emCopy">링크 복사</button><button type="button" class="btn small" data-mclose="1">닫기</button></div></div>
+  <div class="modal-body" id="emBody"></div></div></div>
 <div id="tip" role="tooltip"></div>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <script src="data.js"></script>
@@ -157,9 +167,11 @@
 <script src="app-core.js"></script>
 <script src="app-viz.js"></script>
 <script src="app-home.js"></script>
+<script src="app-phone.js"></script>
 <script src="app-slot.js"></script>
 <script src="app-team.js"></script>
 <script src="app-guide.js"></script>
+<script src="app-shell.js"></script>
 <script src="app-report.js"></script>
 <!-- 변경 이력은 README.md 맨 아래 -->
 </body>

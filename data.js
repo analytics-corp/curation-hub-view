@@ -1,8 +1,8 @@
-/* 모바일 편성 허브 — 데이터 읽기 + 구좌 위치 메타 (v3.6).
+/* 모바일 편성 허브 — 데이터 읽기 + 구좌 위치 메타 (v3.7).
    화면은 옆 폴더 data/ 의 meta.json 을 먼저 읽고, 그 안의 files 가 가리키는 CSV를 읽는다. 매일 갱신은 데이터 파일만 바꾸며 코드는 고치지 않는다.
    파일 형식과 갱신 순서는 README.md "데이터 파일". 지금 들어 있는 파일은 가상 데이터(tests/make_mock_data.js 가 만듦) */
 'use strict';
-const APP={name:'모바일 편성 허브',tag:'편성 자원·실적·트래픽 일 단위 조회',version:'v3.6',build:'2026-12-22'};
+const APP={name:'모바일 편성 허브',tag:'편성 자원·실적·트래픽 일 단위 조회',version:'v3.7',build:'2026-12-25'};
 const DATA_BASE='data/',CONTRACT='0.1';
 const COLS={slots:['slot','name','tab','screen','seq','kind','repurchase_rate'],teams:['team','bu','cat'],mds:['md','team','cat'],
  daily_slot:['date','slot','sales','clicks','banners','total'],daily_team:['date','team','sales','profit'],daily_team_slot:['date','team','slot','banners'],
@@ -20,33 +20,34 @@ const dayIdx=iso=>Math.round((fromISO(iso)-fromISO(META.dataMin))/DAY);
 const dowOf=i=>fromISO(DATES[i]).getUTCDay();
 
 /* ---------- 구좌 위치 메타 ----------
-   scr: 화면(home 홈 / tab 별도탭 / outlet 아울렛탭 / today 오늘혜택 / popup 팝업). 데이터(slots.csv)의 screen 이 있으면 그 값을 쓴다. h: 화면 안 세로 비중, img: img/ 폴더의 구좌 캡처(리포트 1번 시트 셀 메모 이미지, 2026-10-26 Master 재업로드 고화질 PNG).
-   box: 캡처 안 구좌 영역 [왼쪽, 위, 너비, 높이] (%). 캡처에 그려진 빨간 점선을 픽셀 분석으로 측정한 값. desc: 구좌 설명. 순서는 SLOTS/AUTO_SLOTS의 seq(전시 순번)를 따른다. */
+   scr: 화면(home 홈 / tab 별도탭 / outlet 아울렛탭 / today 오늘혜택 / popup 팝업). 데이터(slots.csv)의 screen 이 있으면 그 값을 쓴다.
+   img: img/ 폴더의 앱 화면 조각(구좌 하나가 한 장, 홈 화면 순서는 app-phone.js 의 PHONE_HOME), wh: 이미지 크기(px), box: 이미지 안 구좌 자리 [왼쪽, 위, 너비, 높이] (%). 자동노출 영역은 box 가 없다.
+   desc: 구좌 설명. 이미지 출처와 자른 위치는 편성허브_문서/ 의 v3.7 변경내역. 화면 속 상품·행사는 위치를 보여 주는 예시다. */
 const SCREENS=[['home','홈'],['tab','별도탭'],['outlet','아울렛탭'],['today','오늘혜택'],['popup','팝업']];
 const LAYOUT={
- home_banner_2:{scr:'home',h:1.3,img:'home_banner_2.png',box:[1.6,8.9,96.7,11.8],desc:'홈 최상단, 메뉴 바로 아래 가로 띠 형태. 하루 1~3개 배너가 교대로 노출'},
- home_banner:{scr:'home',h:4,img:'home_banner.png',box:[1.7,15.2,96.6,49.4],desc:'홈 상단 대형 롤링 배너. 편성 구좌 중 노출량이 가장 크고 배너 수가 많음'},
- home_onair:{scr:'home',h:2.4,desc:'현재 방송 중인 TV 상품. 시스템 자동 노출'},
- home_tvplus:{scr:'home',h:1.4,desc:'TV+ 방송 상품. 시스템 자동 노출'},
- home_eventicon:{scr:'home',h:1.5,img:'home_eventicon.png',box:[1.6,26.0,96.7,15.0],desc:'원형 아이콘 메뉴 1번째 줄. 기획전·이벤트 진입 아이콘'},
- home_eventicon_2:{scr:'home',h:1.5,img:'home_eventicon.png',box:[1.6,41.0,96.7,15.0],desc:'원형 아이콘 메뉴 2번째 줄'},
- home_show:{scr:'home',h:2,desc:'쇼핑라이브 방송 상품. 시스템 자동 노출'},
- home_mditem_not_auto:{scr:'home',h:2.6,img:'home_mditem_not_auto.png',box:[1.8,14.9,96.5,73.2],desc:'MD가 직접 고른 혜택 상품 묶음. 상품 단위 편성'},
- home_timespecial_2:{scr:'home',h:1.8,img:'home_timespecial_2.png',box:[1.8,21.5,96.5,45.9],desc:'하루 1개 상품 타임딜'},
- home_spex:{scr:'home',h:2,img:'home_spex.png',box:[1.7,10.1,96.5,55.1],desc:'오늘의 대표 기획전 1건'},
- home_shorts:{scr:'home',h:2.4,img:'home_shorts.png',box:[1.6,11.5,96.7,78.6],desc:'30초 숏폼 영상 묶음. 영상 단위 편성'},
- home_pgm_new:{scr:'home',h:1.6,desc:'대표 프로그램 커뮤니티. 시스템 자동 노출'},
- home_spex_3:{scr:'home',h:2,img:'home_spex_3.png',box:[1.8,18.5,96.5,77.8],desc:'주목 기획전 묶음(가로 스크롤)'},
- home_brand:{scr:'home',h:2,img:'home_brand.png',box:[1.7,10.1,96.6,44.5],desc:'월간 신상품 브랜드 묶음'},
- home_ad:{scr:'home',h:2,img:'home_ad.png',box:[1.8,57.8,96.5,34.5],desc:'추천 상품 1건'},
- home_themeSpex:{scr:'home',h:2,img:'home_themeSpex.png',box:[1.6,11.4,96.7,51.3],desc:'단독 브랜드 기획전 묶음'},
- home_spex_2:{scr:'home',h:2,img:'home_spex_2.png',box:[1.7,14.9,96.6,71.4],desc:'MD 제안 기획전 묶음'},
- home_mditem_auto:{scr:'home',h:2.4,desc:'인기 급상승 상품. 시스템 자동 노출'},
- home_cateBest:{scr:'home',h:2.4,desc:'주문 집중 TV 상품. 시스템 자동 노출'},
- ad_mbl_main_pop:{scr:'popup',h:6,img:'ad_mbl_main_pop.png',box:[17.2,48.3,66.7,44.9],desc:'앱 진입 시 홈 위에 뜨는 팝업. 하루 1~3건'},
- I_tab:{scr:'tab',h:9,img:'I_tab.png',box:[26.1,9.8,18.8,8.2],desc:'홈 상단 메뉴에 붙는 브랜드 단독 탭. 탭 전체가 한 브랜드 행사'},
- '30_현대아울렛':{scr:'outlet',h:9,img:'outlet_tab.png',box:[37.1,11.4,27.8,6.4],desc:'현대아울렛 탭. 탭 전체가 아울렛 행사'},
- today_benefit:{scr:'today',h:9,img:'today_benefit.png',box:[36.6,84.6,26.4,9.0],desc:'하단 메뉴 오늘혜택. 하루 1건 혜택 행사'}
+ home_banner_2:{scr:'home',img:'home_banner_2.jpg',wh:[780,199],box:[.8,3,98.4,94],desc:'홈 최상단, 메뉴 바로 아래 가로 띠 형태. 하루 1~3개 배너가 교대로 노출'},
+ home_banner:{scr:'home',img:'home_banner.jpg',wh:[520,520],box:[.8,.8,98.4,98.4],desc:'홈 상단 대형 롤링 배너. 편성 구좌 중 노출량이 가장 크고 배너 수가 많음'},
+ home_onair:{scr:'home',img:'home_onair.jpg',wh:[585,576],desc:'현재 방송 중인 TV 상품. 시스템 자동 노출'},
+ home_tvplus:{scr:'home',img:'home_tvplus.jpg',wh:[585,450],desc:'TV+ 방송 상품. 시스템 자동 노출'},
+ home_eventicon:{scr:'home',img:'home_eventicon.jpg',wh:[585,406],box:[1.5,1.5,97,49.5],desc:'원형 아이콘 메뉴 1번째 줄. 기획전·이벤트 진입 아이콘'},
+ home_eventicon_2:{scr:'home',img:'home_eventicon.jpg',wh:[585,406],box:[1.5,52.5,97,46],desc:'원형 아이콘 메뉴 2번째 줄'},
+ home_show:{scr:'home',img:'home_show.jpg',wh:[585,405],desc:'쇼핑라이브 방송 상품. 시스템 자동 노출'},
+ home_mditem_not_auto:{scr:'home',img:'home_mditem_not_auto.jpg',wh:[585,892],box:[1.5,7.2,97,92],desc:'MD가 직접 고른 혜택 상품 묶음. 상품 단위 편성'},
+ home_timespecial_2:{scr:'home',img:'home_timespecial_2.jpg',wh:[585,564],box:[1.2,1,97.6,98],desc:'하루 1개 상품 타임딜'},
+ home_spex:{scr:'home',img:'home_spex.jpg',wh:[413,484],box:[1.8,11.5,96.4,87.5],desc:'오늘의 대표 기획전 1건'},
+ home_shorts:{scr:'home',img:'home_shorts.jpg',wh:[585,754],box:[1.5,8,97,91],desc:'30초 숏폼 영상 묶음. 영상 단위 편성'},
+ home_pgm_new:{scr:'home',img:'home_pgm_new.jpg',wh:[585,638],desc:'대표 프로그램 커뮤니티. 시스템 자동 노출'},
+ home_spex_3:{scr:'home',img:'home_spex_3.jpg',wh:[520,654],box:[1.5,8,97,91],desc:'주목 기획전 묶음(가로 스크롤)'},
+ home_brand:{scr:'home',img:'home_brand.jpg',wh:[585,541],box:[1.5,9.5,97,89.5],desc:'월간 신상품 브랜드 묶음'},
+ home_ad:{scr:'home',img:'home_ad.jpg',wh:[407,292],box:[1.5,17.5,97,81],desc:'추천 상품 1건'},
+ home_themeSpex:{scr:'home',img:'home_themeSpex.jpg',wh:[585,581],box:[1.5,9,97,90],desc:'단독 브랜드 기획전 묶음'},
+ home_spex_2:{scr:'home',img:'home_spex_2.jpg',wh:[585,630],box:[1.5,12,97,87],desc:'MD 제안 기획전 묶음'},
+ home_mditem_auto:{scr:'home',img:'home_mditem_auto.jpg',wh:[585,474],desc:'인기 급상승 상품. 시스템 자동 노출'},
+ home_cateBest:{scr:'home',img:'home_cateBest.jpg',wh:[585,654],desc:'주문 집중 TV 상품. 시스템 자동 노출'},
+ ad_mbl_main_pop:{scr:'popup',img:'ad_mbl_main_pop.jpg',wh:[520,646],box:[0,0,100,100],desc:'앱 진입 시 홈 위에 뜨는 팝업. 하루 1~3건'},
+ I_tab:{scr:'tab',img:'I_tab.jpg',wh:[585,884],box:[.8,.5,98.4,99],desc:'홈 상단 메뉴에 붙는 브랜드 단독 탭. 탭 전체가 한 브랜드 행사'},
+ '30_현대아울렛':{scr:'outlet',img:'outlet_tab.jpg',wh:[780,1158],box:[.8,.4,98.4,99.2],desc:'현대아울렛 탭. 탭 전체가 아울렛 행사'},
+ today_benefit:{scr:'today',img:'today_benefit.jpg',wh:[585,869],box:[.8,.5,98.4,99],desc:'하단 메뉴 오늘혜택. 하루 1건 혜택 행사'}
 };
 
 /* ---------- CSV 읽기와 검사 ---------- */
@@ -72,7 +73,7 @@ function loadData(meta,files){
   if(!isDay(meta.data_min)||!isDay(meta.data_max)||meta.data_min>meta.data_max||meta.base_date!==meta.data_max)die('meta.json: 데이터 범위 또는 기준일이 올바르지 않습니다');
   const T={},H={};Object.keys(COLS).forEach(k=>{const p=parseCSV(files[k],k);T[k]=p.rows;H[k]=p.head;if(!meta.rows||meta.rows[k]!==p.rows.length)die(`${k}: 건수가 맞지 않습니다(예정 ${meta.rows&&meta.rows[k]}, 실제 ${p.rows.length})`);});
   const num=(v,w)=>{const x=v===''?0:Number(v);if(!Number.isFinite(x))die(`${w}: 숫자가 아닌 값(${v})`);return x;};const opt=(v,w)=>v===''?null:num(v,w);
-  META={baseDate:meta.data_max,dataMin:meta.data_min,dataMax:meta.data_max,mock:meta.mock,dataKind:meta.mock?'가상 데이터':'실데이터',pipeline:meta.pipeline_version||'-'};
+  META={baseDate:meta.data_max,dataMin:meta.data_min,dataMax:meta.data_max,mock:meta.mock,dataKind:meta.mock?'가상 데이터':'실데이터',pipeline:meta.pipeline_version||'-',builtAt:meta.built_at||''};
   NDAYS=Math.round((fromISO(META.dataMax)-fromISO(META.dataMin))/DAY)+1;LAST=NDAYS-1;if(NDAYS<8)die('meta.json: 데이터가 8일보다 짧습니다(전주 같은 요일과 비교할 수 없음)');
   DATES=Array.from({length:NDAYS},(_,i)=>toISO(new Date(fromISO(META.dataMin).getTime()+i*DAY)));
   const day=(s,w)=>{if(!isDay(s)||s<META.dataMin||s>META.dataMax)die(`${w}: 기간 밖 날짜 ${s}`);return dayIdx(s);};
@@ -99,7 +100,7 @@ function loadData(meta,files){
   const ids=new Set();BANNERS=[];
   T.events.forEach(r=>{if(ids.has(r.event_id))die('events: 중복 '+r.event_id);ids.add(r.event_id);const end=r.end||META.dataMax;if(!isDay(r.start)||!isDay(end)||r.start>end)die('events: 날짜 오류 '+r.event_id);
     if(end<META.dataMin||r.start>META.dataMax)return;const q=need(slotBy,r.slot,'events');const t=need(teamBy,r.team,'events');if(!mdBy.has(r.md)){const m={code:r.md,team:r.team,bu:t.bu,cat:'-'};mdBy.set(r.md,m);MDS.push(m);}
-    const b={id:+r.event_id||r.event_id,slot:q.s,team:r.team,bu:t.bu,md:r.md,brand:r.brand||'브랜드 미지정',title:r.title,start:Math.max(0,dayIdx(r.start)),end:Math.min(LAST,dayIdx(end)),sales:num(r.sales,'events'),tot:num(r.total,'events')};if(r.note)b.note=r.note;BANNERS.push(b);});
+    const b={id:+r.event_id||r.event_id,slot:q.s,team:r.team,bu:t.bu,md:r.md,brand:r.brand||'브랜드 미지정',title:r.title,start:Math.max(0,dayIdx(r.start)),end:Math.min(LAST,dayIdx(end)),sales:num(r.sales,'events'),tot:num(r.total,'events')};if(r.note)b.note=r.note;if(r.start<META.dataMin||end>META.dataMax)b.cut=true;BANNERS.push(b);});
   BANNERS.sort((a,b)=>b.start-a.start||b.sales-a.sales);BRAND_LIST=[...new Set(BANNERS.map(b=>b.brand))].sort((a,b)=>a.localeCompare(b,'ko'));
 }
 

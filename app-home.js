@@ -14,7 +14,8 @@ V.home=function(ctx){
     {label:'운영 배너수 (일평균)',v:fmt.n1(sumBn(slots))+'개',d:deltaHTML(sumBn(slots),prev&&sumBn(prev),'cnt'),cur:null,extra:`기간 내 행사 ${fmt.cnt(bannersIn(r).length)}건`},
     {label:'DAU (일평균)',v:fmt.cnt(dau),d:deltaHTML(dau,pvAvg(ptr,'DAU'),'cnt'),cur:cur[3],prev:prv[3],extra:`현대홈쇼핑 탭 ${fmt.cnt(hs)} · 별도탭 PV ${fmt.cnt(it)}`}];
   const box=document.getElementById('kpis');box.innerHTML='';
-  tiles.forEach(t=>{const d=document.createElement('div');d.className='tile';d.innerHTML=`<div class="label">${t.label}</div><div class="value">${t.v}</div><div class="delta">${t.d}</div><div class="delta"><span class="amt">${t.extra}</span></div>`;if(t.cur&&t.cur.length>1)d.appendChild(sparkline(t.cur,t.prev));box.appendChild(d);});
+  const go=['slot:sales','slot:ratio','slot:clk','team:','event:','slot:sec-wt'],goN=['구좌별 보기','구좌별 비중 보기','구좌별 보기','팀별 보기','행사 목록 보기','탭 PV 보기'];
+  tiles.forEach((t,i)=>{const d=document.createElement('div');d.className='tile';d.setAttribute('data-kgo',go[i]);d.innerHTML=`<div class="label">${t.label}</div><div class="value">${t.v}</div><div class="delta">${t.d}</div><div class="delta"><span class="amt">${t.extra}</span></div>`;if(t.cur&&t.cur.length>1)d.appendChild(sparkline(t.cur,t.prev));const b=document.createElement('button');b.type='button';b.className='golink';b.textContent=goN[i]+' ›';d.appendChild(b);box.appendChild(d);});
   /* 3종 정보 */
   const g=teams.counts,topS=slots.rows.slice().sort((a,b)=>b.sales-a.sales)[0],topT=teams.rows.filter(x=>x.wcnt>0).sort((a,b)=>b.sales-a.sales)[0];
   document.getElementById('infoCards').innerHTML=[
@@ -39,12 +40,12 @@ V.home=function(ctx){
   const buMax=Math.max(...ORG.map(([bu])=>{const l=teams.rows.filter(x=>x.team.bu===bu);return Math.max(l.reduce((a,x)=>a+x.share,0),l.reduce((a,x)=>a+x.sShare,0));}));
   const pmap=prevTeams?new Map(prevTeams.rows.map(x=>[x.team.id,x])):null;
   document.getElementById('buTable').innerHTML=`<thead><tr><th>사업부</th><th class="num">활동 팀</th><th class="num">편성 사용량 (가중치)</th><th class="num">사용량 비중</th><th class="num">매출</th><th class="num">매출 비중</th><th class="num">편성 1%당 매출</th><th class="num">비교 기간 대비</th><th>그룹 분포 (1·2·3·4)</th></tr></thead><tbody>${ORG.map(([bu])=>{const list=teams.rows.filter(x=>x.team.bu===bu);const s=list.reduce((a,x)=>a+x.sales,0),w=list.reduce((a,x)=>a+x.wcnt,0),sh=teams.W?w/teams.W:0,ps=pmap?list.reduce((a,x)=>a+(pmap.get(x.team.id)||{sales:0}).sales,0):null;const c=[1,2,3,4].map(k=>list.filter(x=>x.group===k).length);
-    return `<tr>${td(esc(bu))}${td(list.filter(x=>x.wcnt>0).length,1)}${td(fmt.n1(w),1)}${td(fmt.pct(sh)+cellBar(sh,buMax,'g'),1)}${td(fmt.money(s),1)}${td(fmt.pct(teams.S?s/teams.S:null)+cellBar(teams.S?s/teams.S:0,buMax),1)}${td(sh?fmt.money(s/(sh*100)):'-',1)}${td(ps!=null?deltaHTML(s,ps):'-',1)}${td(c.join(' · '))}</tr>`;}).join('')}</tbody>`;
+    return `<tr>${td(esc(bu))}${td(list.filter(x=>x.wcnt>0).length,1)}${td(fmt.n1(w),1)}${td(fmt.pct(sh)+cellBar(sh,buMax,'g'),1)}${td(fmt.money(s),1)}${td(fmt.pct(teams.S?s/teams.S:null)+cellBar(teams.S?s/teams.S:0,buMax),1)}${td(sh?fmt.money(s/(sh*100)):NA('편성 없음'),1)}${td(ps!=null?deltaHTML(s,ps):NA('비교 없음'),1)}${td(c.join(' · '))}</tr>`;}).join('')}</tbody>`;
   /* BEST 5 */
   const list=filtered(r);const byTeam=groupTop(list,b=>b.team),byMd=groupTop(list,b=>b.md),byBrand=groupTop(list,b=>b.brand),byEv=list.slice().sort((a,b)=>b.sales-a.sales);
-  document.getElementById('best').innerHTML=['팀 BEST 5','MD BEST 5','브랜드 BEST 5','행사 BEST 5'].map((t,i)=>`<div class="card"><h3>${t}</h3><div class="desc">구좌 유입 실적 · 누르면 해당 조건의 행사 목록</div><div class="best" id="best${i}"></div></div>`).join('');
+  document.getElementById('best').innerHTML=['팀 BEST 5','MD BEST 5','브랜드 BEST 5','행사 BEST 5'].map((t,i)=>`<div class="card"><h3>${t}</h3><div class="desc">구좌 유입 실적 · 누르면 ${i<3?'해당 조건의 행사 목록':'행사 상세'}</div><div class="best" id="best${i}"></div></div>`).join('');
   bestList(document.getElementById('best0'),byTeam.slice(0,5).map(x=>({name:x.key,sub:(TEAMS.find(t=>t.name===x.key)||{}).bu,v:x.sales,sub2:x.n+'건',act:'t:'+x.key})),fmt.money);
   bestList(document.getElementById('best1'),byMd.slice(0,5).map(x=>({name:x.key,sub:x.first.team+' · '+((MDS.find(m=>m.code===x.key)||{}).cat||''),v:x.sales,sub2:x.n+'건',act:'m:'+x.key})),fmt.money);
   bestList(document.getElementById('best2'),byBrand.slice(0,5).map(x=>({name:x.key,sub:x.first.team,v:x.sales,sub2:x.n+'건',act:'b:'+x.key})),fmt.money);
-  bestList(document.getElementById('best3'),byEv.slice(0,5).map(x=>({name:x.title,sub:x.team+' · '+x.slot.name+' · '+fmt.date(DATES[x.start]),v:x.sales,sub2:x.tot>0?'기여도 '+fmt.pct(x.sales/x.tot,0):'-',act:'q:'+x.title})),fmt.money);
+  bestList(document.getElementById('best3'),byEv.slice(0,5).map(x=>({name:x.title,sub:x.team+' · '+x.slot.name+' · '+fmt.date(DATES[x.start]),v:x.sales,sub2:x.tot>0?'기여도 '+fmt.pct(x.sales/x.tot,0):'-',act:'e:'+x.id})),fmt.money);
 };
